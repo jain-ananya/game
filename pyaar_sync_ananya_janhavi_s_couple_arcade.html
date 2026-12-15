@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PYAAR-SYNC // Ananya & Janhavi's Couple Arcade 💘</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS for Zero-Server WebRTC Live 2-Phone Multiplayer on GitHub Pages -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            display: ['Fredoka', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            plum: '#130b24',
+            plumCard: '#1e1238',
+            plumSoft: '#2b1b4d',
+            coral: '#ff4d6d',
+            mango: '#ffb703',
+            mint: '#06d6a0',
+            lavender: '#c77dff',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-plum: #130b24;
+      --coral: #ff4d6d;
+      --mango: #ffb703;
+      --mint: #06d6a0;
+      --lavender: #c77dff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg-plum);
+      background-image:
+        radial-gradient(circle at 12% 14%, rgba(255, 77, 109, 0.24) 0%, transparent 44%),
+        radial-gradient(circle at 88% 84%, rgba(199, 125, 255, 0.22) 0%, transparent 46%),
+        radial-gradient(circle at 50% 50%, rgba(6, 214, 160, 0.08) 0%, transparent 60%),
+        linear-gradient(rgba(199, 125, 255, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(199, 125, 255, 0.07) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px, 26px 26px;
+      color: #fdf8ff;
+      overflow-x: hidden;
+    }
+
+    .chunky-card {
+      background: #1e1238;
+      border: 3px solid #3c266b;
+      box-shadow: 0 8px 0 #0a0514, 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .tactile-btn {
+      border: 3px solid #0a0514;
+      box-shadow: 0 5px 0 #0a0514;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease, filter 0.15s ease;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .tactile-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #0a0514;
+    }
+
+    .tactile-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-4deg); }
+      50% { transform: translateY(-8px) rotate(5deg); }
+    }
+    .float-sticker { animation: floatSlow 2.2s ease-in-out infinite; }
+
+    @keyframes popScale {
+      0% { transform: scale(0.75); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popScale 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    @keyframes flyReaction {
+      0% {
+        transform: translate(-50%, 0) scale(0.5) rotate(-15deg);
+        opacity: 0;
+      }
+      15% {
+        opacity: 1;
+        transform: translate(-50%, -20px) scale(1.25) rotate(10deg);
+      }
+      85% {
+        opacity: 1;
+      }
+      100% {
+        transform: translate(calc(-50% + var(--drift, 20px)), -320px) scale(1.5) rotate(-12deg);
+        opacity: 0;
+      }
+    }
+    .flying-emoji {
+      position: fixed;
+      bottom: 85px;
+      left: 50%;
+      font-size: 38px;
+      pointer-events: none;
+      z-index: 80;
+      animation: flyReaction 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5));
+    }
+
+    /* Catcher Arcade Arena */
+    #catcher-arena {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      background: radial-gradient(circle at 50% 25%, #2c1a54 0%, #110922 100%);
+      border: 3px solid #3c266b;
+      border-radius: 20px;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .falling-item {
+      position: absolute;
+      top: -42px;
+      font-size: 30px;
+      line-height: 1;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+      transition: transform 0.08s ease;
+    }
+    .falling-item:active {
+      transform: scale(1.35);
+    }
+
+    .score-pop {
+      position: absolute;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 14px;
+      pointer-events: none;
+      animation: scoreRise 0.65s ease-out forwards;
+      z-index: 20;
+    }
+    @keyframes scoreRise {
+      0% { opacity: 1; transform: translateY(0) scale(0.9); }
+      100% { opacity: 0; transform: translateY(-34px) scale(1.15); }
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-5">
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Main Arcade Console Shell -->
+  <main class="w-full max-w-md chunky-card rounded-3xl overflow-hidden flex flex-col justify-between min-h-[620px] relative">
+
+    <!-- Top Console Header -->
+    <header class="bg-gradient-to-r from-coral via-pink-600 to-lavender px-4 py-3 border-b-4 border-[#0a0514] flex items-center justify-between">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-lg">🕹️</span>
+        <div class="truncate">
+          <p class="font-display text-sm sm:text-base font-bold text-white tracking-wide leading-none">
+            PYAAR-SYNC ARCADE
+          </p>
+          <p class="font-mono text-[10px] font-extrabold text-amber-200 tracking-wider mt-0.5">
+            ANANYA 😎 × JANHAVI 👑
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="conn-badge" class="bg-plum/85 text-mint border border-mint/50 font-mono text-[10px] font-extrabold px-2 py-1 rounded-full">
+          SOLO / LOCAL
+        </span>
+        <button
+          id="mute-btn"
+          type="button"
+          class="bg-plum/90 text-white border border-white/25 rounded-xl px-2.5 py-1 font-mono text-xs font-bold cursor-pointer active:scale-95"
+          aria-label="Toggle Audio"
+        >
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Couple Score & Round Strip -->
+    <div id="hud-bar" class="hidden bg-plum/95 border-b-2 border-plumSoft px-4 py-2 flex items-center justify-between text-xs font-mono">
+      <div class="flex items-center gap-2">
+        <span class="text-lavender font-extrabold">💞 SYNC SCORE:</span>
+        <span id="total-score" class="text-mango font-extrabold text-sm">0</span>
+      </div>
+      <div id="partner-live-status" class="text-[11px] font-bold text-mint truncate max-w-[165px]">
+        Ready to play! ✨
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: LOBBY & CONNECTION MODE SELECTOR                            -->
+    <!-- ===================================================================== -->
+    <section id="screen-lobby" class="flex-1 flex flex-col justify-between p-4 sm:p-5 gap-4">
+      <!-- Hero Sticker Banner -->
+      <div class="bg-plumSoft/70 border-2 border-lavender/35 rounded-2xl p-4 text-center relative overflow-hidden">
+        <div class="flex items-center justify-center gap-3 text-4xl sm:text-5xl my-1">
+          <span class="float-sticker">😎</span>
+          <span class="text-3xl">💘</span>
+          <span class="float-sticker" style="animation-delay: 0.35s;">👑</span>
+        </div>
+        <h1 class="font-display text-xl sm:text-2xl font-bold text-white mt-1">
+          Ananya & Janhavi's Couple Arcade
+        </h1>
+        <p class="text-xs sm:text-sm text-purple-200 font-semibold mt-1">
+          3 Hinglish mini-games: Telepathy Test, Most Likely To & Co-op Heart Catcher! 🥟🍟
+        </p>
+      </div>
+
+      <!-- Identity Picker: Who is holding this phone? -->
+      <div class="bg-plum/80 border-2 border-plumSoft rounded-2xl p-3">
+        <p class="font-mono text-[11px] font-extrabold text-mango uppercase mb-2 text-center">
+          STEP 1: APNA AVATAR CHUNO (WHO ARE YOU?)
+        </p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            id="pick-ananya"
+            type="button"
+            class="tactile-btn bg-mint text-plum font-display font-bold text-sm sm:text-base py-2.5 rounded-xl flex items-center justify-center gap-1.5 ring-4 ring-white"
+          >
+            😎 Ananya
+          </button>
+          <button
+            id="pick-janhavi"
+            type="button"
+            class="tactile-btn bg-plumSoft text-white font-display font-bold text-sm sm:text-base py-2.5 rounded-xl flex items-center justify-center gap-1.5"
+          >
+            👑 Janhavi
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Selector: Online 2-Phone Live Sync vs Same-Phone Pass & Play -->
+      <div class="space-y-2.5">
+        <p class="font-mono text-[11px] font-extrabold text-lavender uppercase text-center">
+          STEP 2: KAISE KHELNA HAI?
+        </p>
+
+        <!-- Option A: Online Live Sync (WebRTC PeerJS) -->
+        <div class="bg-plum/90 border-2 border-coral/60 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-display text-sm sm:text-base font-bold text-white">
+              🌐 Online Live Sync (2 Phones, Anywhere!)
+            </span>
+            <span class="bg-coral text-white font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-full">
+              LIVE P2P
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              id="btn-create-room"
+              type="button"
+              class="tactile-btn bg-coral hover:bg-rose-500 text-white font-display font-bold text-xs sm:text-sm py-2.5 px-3 rounded-xl"
+            >
+              ✨ Create Room
+            </button>
+            <div class="flex gap-1.5">
+              <input
+                id="input-room-code"
+                type="text"
+                maxlength="4"
+                placeholder="CODE"
+                class="w-full bg-plumSoft border-2 border-lavender/50 rounded-xl px-2 text-center font-mono text-sm font-extrabold uppercase text-mango placeholder:text-purple-300/40 focus:outline-none focus:border-mint"
+              />
+              <button
+                id="btn-join-room"
+                type="button"
+                class="tactile-btn bg-lavender text-plum font-display font-bold text-xs sm:text-sm px-3 rounded-xl shrink-0"
+              >
+                Join
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Room Share Box (Shown after Create Room) -->
+          <div id="room-share-box" class="hidden bg-plumSoft/90 border border-mint/50 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[11px] text-purple-200">ROOM CODE:</span>
+              <span id="display-room-code" class="font-mono text-lg font-extrabold text-mango tracking-widest">
+                MOMO
+              </span>
+            </div>
+            <button
+              id="btn-copy-invite"
+              type="button"
+              class="tactile-btn w-full bg-mint text-plum font-display font-bold text-xs py-2 rounded-lg"
+            >
+              📋 Copy WhatsApp / Insta Invite Link
+            </button>
+            <p id="room-wait-text" class="font-mono text-[11px] text-center text-mint animate-pulse">
+              Waiting for partner to join... ⏳
+            </p>
+          </div>
+        </div>
+
+        <!-- Option B: Same Phone Pass & Play -->
+        <button
+          id="btn-local-mode"
+          type="button"
+          class="tactile-btn w-full bg-mango hover:bg-amber-400 text-plum font-display font-bold text-sm sm:text-base py-3.5 rounded-2xl flex items-center justify-center gap-2"
+        >
+          📱 Same Phone / Pass & Play Mode
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: ROUND 1 & 2 (TELEPATHY & MOST LIKELY TO)                    -->
+    <!-- ===================================================================== -->
+    <section id="screen-quiz" class="hidden flex-1 flex-col justify-between p-4 sm:p-5 gap-3">
+      <!-- Round Header -->
+      <div class="text-center space-y-1">
+        <span id="quiz-badge" class="inline-block bg-lavender/20 text-lavender border border-lavender/50 font-mono text-[11px] font-extrabold px-3 py-0.5 rounded-full">
+          ROUND 1/3 • TELEPATHY TEST (1/5)
+        </span>
+        <h2 id="quiz-question" class="font-display text-lg sm:text-xl font-bold text-white leading-snug pt-1">
+          Agar Janhavi gussa ho jaye, toh sabse pehle kya chahiye? 😤
+        </h2>
+        <p id="quiz-turn-banner" class="font-mono text-xs font-extrabold text-mango">
+          😎 Ananya, secretly pick your answer!
+        </p>
+      </div>
+
+      <!-- Secret Answer Options Grid -->
+      <div id="quiz-options" class="grid grid-cols-1 gap-2.5 my-1"></div>
+
+      <!-- Pass-Phone Intermission Overlay (Used in Local Pass & Play Mode) -->
+      <div id="pass-phone-box" class="hidden bg-plumSoft border-2 border-mango rounded-2xl p-4 text-center space-y-3 pop-in">
+        <div class="text-4xl">🙈📱</div>
+        <h3 id="pass-phone-title" class="font-display text-lg font-bold text-white">
+          Ananya ne lock kar diya! Ab phone Janhavi ko do 👑
+        </h3>
+        <p class="text-xs text-purple-200 font-semibold">
+          No peeking! Tap below when Janhavi is holding the phone.
+        </p>
+        <button
+          id="btn-ready-next-player"
+          type="button"
+          class="tactile-btn bg-mint text-plum font-display font-bold text-sm px-6 py-3 rounded-xl"
+        >
+          Main Janhavi hoon, Ready! 👑
+        </button>
+      </div>
+
+      <!-- Simultaneous Reveal Card -->
+      <div id="reveal-box" class="hidden bg-plum/95 border-2 border-mint rounded-2xl p-3.5 text-center space-y-2.5 pop-in">
+        <div id="reveal-verdict-pill" class="inline-block bg-mint text-plum font-mono text-xs font-extrabold px-3 py-1 rounded-full">
+          💘 +100 TELEPATHY MATCH!
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-left">
+          <div class="bg-plumSoft/90 border border-mint/40 rounded-xl p-2.5">
+            <p class="font-mono text-[10px] font-extrabold text-mint">😎 ANANYA PICKED:</p>
+            <p id="reveal-p1-ans" class="text-xs sm:text-sm font-bold text-white mt-0.5">Momos/Fries 🍟</p>
+          </div>
+          <div class="bg-plumSoft/90 border border-coral/40 rounded-xl p-2.5">
+            <p class="font-mono text-[10px] font-extrabold text-coral">👑 JANHAVI PICKED:</p>
+            <p id="reveal-p2-ans" class="text-xs sm:text-sm font-bold text-white mt-0.5">Momos/Fries 🍟</p>
+          </div>
+        </div>
+
+        <p id="reveal-roast" class="font-mono text-xs font-bold text-amber-200">
+          Soulmates confirmed! Ek hi thaali ke chatte-batte 🥟💞
+        </p>
+
+        <button
+          id="btn-next-question"
+          type="button"
+          class="tactile-btn w-full bg-mango text-plum font-display font-bold text-sm py-2.5 rounded-xl"
+        >
+          Next Question ➡️
+        </button>
+      </div>
+
+      <!-- Live Emoji Thrower Bar (Works in both Online P2P & Local!) -->
+      <div class="bg-plum/85 border border-plumSoft rounded-2xl px-3 py-2 flex items-center justify-between">
+        <span class="font-mono text-[10px] font-extrabold text-purple-300">THROW VIBE:</span>
+        <div class="flex items-center gap-2">
+          <button type="button" data-react="😘" class="react-btn text-xl hover:scale-125 active:scale-90 transition cursor-pointer">😘</button>
+          <button type="button" data-react="🍅" class="react-btn text-xl hover:scale-125 active:scale-90 transition cursor-pointer">🍅</button>
+          <button type="button" data-react="🍟" class="react-btn text-xl hover:scale-125 active:scale-90 transition cursor-pointer">🍟</button>
+          <button type="button" data-react="💘" class="react-btn text-xl hover:scale-125 active:scale-90 transition cursor-pointer">💘</button>
+          <button type="button" data-react="😂" class="react-btn text-xl hover:scale-125 active:scale-90 transition cursor-pointer">😂</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 3: ROUND 3 — CO-OP HEART & MOMO CATCHER (20s ARCADE)           -->
+    <!-- ===================================================================== -->
+    <section id="screen-catcher" class="hidden flex-1 flex-col justify-between p-4 sm:p-5 gap-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="bg-coral text-white font-mono text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
+            ROUND 3/3 • CO-OP ARCADE
+          </span>
+          <h2 class="font-display text-lg font-bold text-white mt-0.5">
+            Heart & Momo Catcher! 🥟💘
+          </h2>
+        </div>
+        <div class="bg-plum border-2 border-mango rounded-xl px-3 py-1 text-center">
+          <p class="font-mono text-[9px] text-mango font-extrabold">TIME</p>
+          <p id="catcher-timer" class="font-mono text-lg font-extrabold text-white leading-none">20s</p>
+        </div>
+      </div>
+
+      <p id="catcher-subtitle" class="text-xs font-semibold text-purple-200">
+        Tap 💖 (+10), 🍟 (+20), 💍 (+50) fast! Dodge Red Flags 🚩 (-15) & Ex's Text 📵 (-20)!
+      </p>
+
+      <!-- Interactive Falling Arcade Box -->
+      <div id="catcher-arena">
+        <div id="catcher-start-overlay" class="absolute inset-0 bg-plum/85 flex flex-col items-center justify-center p-4 text-center z-30 gap-3">
+          <div class="text-4xl">🥟🍟💖💍</div>
+          <p id="catcher-intro-text" class="font-display text-base font-bold text-white">
+            20 Seconds Co-op Reflex Challenge!
+          </p>
+          <p class="text-xs text-purple-200">
+            Tap all cute items before they drop. Don't touch 🚩 or 📵!
+          </p>
+          <button
+            id="btn-start-catcher"
+            type="button"
+            class="tactile-btn bg-mint text-plum font-display font-bold text-sm px-6 py-3 rounded-xl"
+          >
+            Start 20s Rush! 🚀
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Catcher Scoreboard -->
+      <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+        <div class="bg-plum border border-mint/40 rounded-xl p-2.5 flex items-center justify-between">
+          <span class="text-mint font-extrabold">😎 ANANYA:</span>
+          <span id="catcher-p1-score" class="text-white font-extrabold text-sm">0</span>
+        </div>
+        <div class="bg-plum border border-coral/40 rounded-xl p-2.5 flex items-center justify-between">
+          <span class="text-coral font-extrabold">👑 JANHAVI:</span>
+          <span id="catcher-p2-score" class="text-white font-extrabold text-sm">0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 4: FINAL OFFICIAL COUPLE VIBE REPORT CARD                      -->
+    <!-- ===================================================================== -->
+    <section id="screen-report" class="hidden flex-1 flex-col justify-between p-4 sm:p-5 gap-3 text-center">
+      <div class="space-y-1">
+        <span class="inline-block bg-mint text-plum font-mono text-[10px] font-extrabold px-3 py-0.5 rounded-full">
+          OFFICIAL ARCADE VERDICT 🏆
+        </span>
+        <h2 class="font-display text-2xl font-bold text-white">
+          Couple Vibe Report Card
+        </h2>
+      </div>
+
+      <!-- Report Card Box -->
+      <div class="bg-gradient-to-br from-[#2b1954] via-[#1d113b] to-[#2c1238] border-2 border-mango rounded-2xl p-4 text-left space-y-3 shadow-xl">
+        <div class="flex items-center justify-between border-b border-white/15 pb-2">
+          <div>
+            <p class="font-mono text-[10px] text-lavender font-extrabold">PLAYER DUO</p>
+            <p class="font-display text-base font-bold text-white">Ananya 😎 × Janhavi 👑</p>
+          </div>
+          <div class="text-right">
+            <p class="font-mono text-[10px] text-mint font-extrabold">FINAL SCORE</p>
+            <p id="report-final-score" class="font-display text-2xl font-bold text-mango leading-none">680</p>
+          </div>
+        </div>
+
+        <div class="bg-plum/80 border border-coral/50 rounded-xl p-2.5 text-center">
+          <p class="font-mono text-[10px] text-coral font-extrabold uppercase">COUPLE TITLE UNLOCKED:</p>
+          <p id="report-title" class="font-display text-base sm:text-lg font-bold text-white mt-0.5">
+            Certified Chaos & Pyaar Duo 🌶️💖
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 text-center font-mono">
+          <div class="bg-plum/70 rounded-xl p-2">
+            <p class="text-[9px] text-purple-300">TELEPATHY</p>
+            <p id="report-r1" class="text-xs font-extrabold text-mint mt-0.5">4/5</p>
+          </div>
+          <div class="bg-plum/70 rounded-xl p-2">
+            <p class="text-[9px] text-purple-300">AGREEMENT</p>
+            <p id="report-r2" class="text-xs font-extrabold text-lavender mt-0.5">3/5</p>
+          </div>
+          <div class="bg-plum/70 rounded-xl p-2">
+            <p class="text-[9px] text-purple-300">CO-OP CATCH</p>
+            <p id="report-r3" class="text-xs font-extrabold text-mango mt-0.5">240</p>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <p class="font-mono text-[10px] font-extrabold text-mint uppercase">HIGHLIGHTS:</p>
+          <ul id="report-highlights" class="text-xs text-purple-100 space-y-1 font-semibold"></ul>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          id="btn-copy-report"
+          type="button"
+          class="tactile-btn bg-lavender text-plum font-display font-bold text-xs sm:text-sm py-3 rounded-xl"
+        >
+          📋 Copy Scorecard
+        </button>
+        <button
+          id="btn-play-again"
+          type="button"
+          class="tactile-btn bg-mint text-plum font-display font-bold text-xs sm:text-sm py-3 rounded-xl"
+        >
+          🔄 Play Again
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-plum border-2 border-mint text-white font-mono text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 text-center max-w-[92vw]"
+  ></div>
+
+  <script>
+    /* =========================================================================
+       1. GAME DATA: HINGLISH TELEPATHY & MOST LIKELY TO PROMPTS
+       ========================================================================= */
+    const TELEPATHY_QUESTIONS = [
+      {
+        q: "Agar Janhavi gussa ho jaye, toh sabse pehle kya chahiye? 😤",
+        options: ["Momos / Fries 🍟", "100 Sorry Texts 📱", "Space + Chocolate 🍫", "Long Drive 🚗"],
+        matchLine: "Waah! Ananya ko Janhavi ka mood-fix formula ratta hua hai! 🥟💘",
+        missLine: "Oho! Telepathy network out of coverage area 📶😂"
+      },
+      {
+        q: "Dono mein se kaun ready hone mein zyaada time lagata hai? 🪞",
+        options: ["Janhavi (100% Confirmed) 👑", "Ananya (Chupke se) 😎", "Dono equal late-latif ⏰", "Jo pehle bole '5 mins!' 🏃"],
+        matchLine: "Sachai chhup nahi sakti! Full synchronization 💯",
+        missLine: "Ilzaam lagane mein bhi sync nahi baitha! 🤣"
+      },
+      {
+        q: "Mini-fight ke baad pehle 'Sorry' kaun bolta hai? 🏳️",
+        options: ["Ananya (Bechara) 🥺", "Janhavi (Kabhi kabhi) 😇", "Koi nahi, seedha memes share 😂", "Khana order karke truce 🍕"],
+        matchLine: "Peace treaty expert duo! Dil jeet liya 💖",
+        missLine: "Itihaas gawah hai ki dono alag-alag kahani sunate hain 📜😂"
+      },
+      {
+        q: "Ideal lazy Sunday date kya hogi? 🛋️✨",
+        options: ["Netflix + Blanket + Pizza 🍕", "Street food hopping 🥟", "Late night drive + Gaane 🎶", "Bas sote rehna 😴"],
+        matchLine: "Sunday plans locked! Ab bas date fix karo 📅💘",
+        missLine: "Ek ko bahar jaana hai, ek ko sona hai—classic couple! 😅"
+      },
+      {
+        q: "Dono mein se bada Drama Queen / King kaun hai? 🎭",
+        options: ["Janhavi (Oscar Winner) 👑", "Ananya (Full Nautanki) 😎", "Dono Ekta Kapoor serial hain 📺", "Bilkul shareef hain hum 😇"],
+        matchLine: "Oscar goes to... BOTH OF YOU! 🏆😂",
+        missLine: "Acting toh dono hi top-notch karte ho! 🎬"
+      }
+    ];
+
+    const MOST_LIKELY_QUESTIONS = [
+      {
+        q: "Who is most likely to fall asleep mid-movie? 😴🎬",
+        options: ["Ananya 😎", "Janhavi 👑"],
+        agreeLine: "Pakka! Popcorn khatam hone se pehle hi kharrate shuru 🍿💤",
+        disagreeLine: "Dono ek dusre pe ilzaam daal rahe hain! 👉👈"
+      },
+      {
+        q: "Who is most likely to spend ₹2000 on random snacks? 🛍️🍟",
+        options: ["Ananya 😎", "Janhavi 👑"],
+        agreeLine: "Swiggy / Zomato ka VIP membership isi ke naam hai! 🛵💸",
+        disagreeLine: "Bill aane pe dono mukar jaate hain! 😂"
+      },
+      {
+        q: "Who is most likely to get jealous over a fictional character? 👀🔥",
+        options: ["Ananya 😎", "Janhavi 👑"],
+        agreeLine: "Red alert! Movie hero/heroine se bhi competition chal raha hai 🚨😂",
+        disagreeLine: "Chupke se jealous hote ho, maante nahi! 😏"
+      },
+      {
+        q: "Who is most likely to forget where they kept their phone while holding it? 📱🤦",
+        options: ["Ananya 😎", "Janhavi 👑"],
+        agreeLine: "100% certified ghajini moment! 🧠✨",
+        disagreeLine: "Flashlight on karke phone dhoondhne wale log! 🔦🤣"
+      },
+      {
+        q: "Sach batana... Who fell harder first? 💘🥺",
+        options: ["Ananya 😎", "Janhavi 👑"],
+        agreeLine: "Aww! Pyaar ka pehla vaar bilkul clear hai! 💓🌹",
+        disagreeLine: "Nahi pehle tum! Nahi pehle tum! Cute fight 🥰"
+      }
+    ];
+
+    /* =========================================================================
+       2. APPLICATION & MULTIPLAYER STATE
+       ========================================================================= */
+    const state = {
+      myRole: 'ananya', // 'ananya' (P1) or 'janhavi' (P2)
+      mode: 'local', // 'local' (Pass & Play) or 'online' (PeerJS WebRTC)
+      roomCode: '',
+      peer: null,
+      conn: null,
+      isHost: false,
+      muted: false,
+
+      // Game progression
+      round: 1, // 1 = Telepathy, 2 = Most Likely To, 3 = Co-op Catcher
+      qIndex: 0,
+      localTurnRole: 'ananya', // Used in Pass & Play
+      p1Choice: null,
+      p2Choice: null,
+      revealed: false,
+
+      // Scores & Highlights
+      totalScore: 0,
+      r1Matches: 0,
+      r2Agreements: 0,
+      r3Score: 0,
+      highlights: [],
+
+      // Catcher mini-game
+      catcherTimer: 20,
+      catcherRunning: false,
+      catcherInterval: null,
+      spawnInterval: null,
+      catcherTurn: 'ananya', // In local mode: Ananya plays 10s, Janhavi plays 10s (or 20s shared!)
+      p1CatcherScore: 0,
+      p2CatcherScore: 0
+    };
+
+    /* =========================================================================
+       3. WEB AUDIO API CUTE CHIPTUNE & POP SOUND EFFECTS
+       ========================================================================= */
+    let audioCtx = null;
+    function getAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, type = 'triangle', dur = 0.12, delay = 0) {
+      if (state.muted) return;
+      try {
+        const ctx = getAudio();
+        const t = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.09, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.01);
+      } catch (e) {}
+    }
+
+    function playMatchChime() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 'triangle', 0.16, i * 0.08));
+    }
+
+    function playMissBuzz() {
+      playTone(230, 'sawtooth', 0.14, 0);
+      playTone(185, 'sawtooth', 0.22, 0.14);
+    }
+
+    function playCatchPop(good = true) {
+      if (good) {
+        playTone(620, 'sine', 0.08, 0);
+        playTone(880, 'triangle', 0.1, 0.05);
+      } else {
+        playTone(160, 'sawtooth', 0.18, 0);
+      }
+    }
+
+    /* =========================================================================
+       4. UI NAVIGATION & FLYING REACTIONS
+       ========================================================================= */
+    function showScreen(screenId) {
+      ['screen-lobby', 'screen-quiz', 'screen-catcher', 'screen-report'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+      const target = document.getElementById(screenId);
+      target.classList.remove('hidden');
+      target.classList.add('flex');
+
+      const hud = document.getElementById('hud-bar');
+      if (screenId === 'screen-lobby') {
+        hud.classList.add('hidden');
+      } else {
+        hud.classList.remove('hidden');
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast');
+      box.textContent = msg;
+      box.classList.remove('opacity-0');
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => box.classList.add('opacity-0'), 2400);
+    }
+
+    function updateScoreUI() {
+      document.getElementById('total-score').textContent = state.totalScore;
+    }
+
+    function spawnFlyingEmoji(emoji, fromPartner = false) {
+      const span = document.createElement('span');
+      span.className = 'flying-emoji';
+      span.textContent = emoji;
+      const drift = Math.round((Math.random() - 0.5) * 140);
+      span.style.setProperty('--drift', `${drift}px`);
+      span.style.left = `${30 + Math.random() * 40}%`;
+      document.body.appendChild(span);
+      playTone(fromPartner ? 740 : 580, 'sine', 0.09);
+      setTimeout(() => span.remove(), 1700);
+    }
+
+    /* =========================================================================
+       5. PEERJS ONLINE MULTIPLAYER (2 PHONES OVER WEBRTC, ZERO SERVER)
+       ========================================================================= */
+    const DESI_CODES = ['MOMO', 'CHAI', 'PYAR', 'DIL7', 'ISHQ', 'GOLG', 'JAAN', 'PANI'];
+
+    function generateRoomCode() {
+      return DESI_CODES[Math.floor(Math.random() * DESI_CODES.length)];
+    }
+
+    function setAvatarRole(role) {
+      state.myRole = role;
+      const btnA = document.getElementById('pick-ananya');
+      const btnJ = document.getElementById('pick-janhavi');
+
+      if (role === 'ananya') {
+        btnA.className = 'tactile-btn bg-mint text-plum font-display font-bold text-sm sm:text-base py-2.5 rounded-xl flex items-center justify-center gap-1.5 ring-4 ring-white';
+        btnJ.className = 'tactile-btn bg-plumSoft text-white font-display font-bold text-sm sm:text-base py-2.5 rounded-xl flex items-center justify-center gap-1.5';
+      } else {
+        btnJ.className = 'tactile-btn bg-coral text-white font-display font-bold text-sm sm:text-base py-2.5 rounded-xl flex items-center justify-center gap-1.5 ring-4 ring-white';
+        btnA.className = 'tactile-btn bg-plumSoft text-white font-display font-bold text-sm sm:text-base py-2.5 rounded-xl flex items-center justify-center gap-1.5';
+      }
+    }
+
+    function sendPeerMessage(payload) {
+      if (state.mode === 'online' && state.conn && state.conn.open) {
+        try {
+          state.conn.send(payload);
+        } catch (e) {}
+      }
+    }
+
+    function setupConnectionListeners(conn) {
+      state.conn = conn;
+      state.mode = 'online';
+
+      conn.on('open', () => {
+        document.getElementById('conn-badge').textContent = `LIVE • ${state.roomCode}`;
+        document.getElementById('partner-live-status').textContent = 'Partner Connected! 🟢';
+        showToast('🎉 Partner connected live! Starting Arcade...');
+        playMatchChime();
+
+        // Sync role info
+        sendPeerMessage({ type: 'HELLO', role: state.myRole });
+
+        if (state.isHost) {
+          setTimeout(() => {
+            startNewSession('online');
+            sendPeerMessage({ type: 'START_GAME' });
+          }, 700);
+        }
+      });
+
+      conn.on('data', (data) => {
+        if (!data || !data.type) return;
+
+        if (data.type === 'HELLO') {
+          // Ensure opposite roles if both left default
+          if (data.role === state.myRole && !state.isHost) {
+            setAvatarRole(data.role === 'ananya' ? 'janhavi' : 'ananya');
+          }
+        }
+
+        if (data.type === 'START_GAME') {
+          startNewSession('online');
+        }
+
+        if (data.type === 'REACTION') {
+          spawnFlyingEmoji(data.emoji, true);
+        }
+
+        if (data.type === 'LOCK_ANSWER') {
+          const partnerName = data.role === 'ananya' ? 'Ananya 😎' : 'Janhavi 👑';
+          if (data.role === 'ananya') state.p1Choice = data.choice;
+          if (data.role === 'janhavi') state.p2Choice = data.choice;
+
+          document.getElementById('partner-live-status').textContent = `${partnerName} locked in! 🔒`;
+          playTone(660, 'triangle', 0.1);
+          checkBothLockedOnline();
+        }
+
+        if (data.type === 'NEXT_STEP') {
+          advanceQuizStep(false);
+        }
+
+        if (data.type === 'CATCHER_START') {
+          beginCatcherLoop(false);
+        }
+
+        if (data.type === 'CATCHER_SCORE') {
+          if (data.role === 'ananya') state.p1CatcherScore = data.score;
+          if (data.role === 'janhavi') state.p2CatcherScore = data.score;
+          updateCatcherScoreboard();
+        }
+
+        if (data.type === 'PLAY_AGAIN') {
+          startNewSession('online');
+        }
+      });
+
+      conn.on('close', () => {
+        showToast('⚠️ Partner disconnected! Switched to Pass & Play.');
+        state.mode = 'local';
+        document.getElementById('conn-badge').textContent = 'PASS & PLAY';
+      });
+    }
+
+    function createOnlineRoom() {
+      if (typeof Peer === 'undefined') {
+        showToast('⚠️ Online library blocked on this network—use Pass & Play!');
+        return;
+      }
+      const code = generateRoomCode();
+      state.roomCode = code;
+      state.isHost = true;
+
+      document.getElementById('room-share-box').classList.remove('hidden');
+      document.getElementById('display-room-code').textContent = code;
+      document.getElementById('room-wait-text').textContent = 'Creating live room... ⏳';
+
+      if (state.peer) state.peer.destroy();
+      const peerId = `pyaar-sync-aj-${code}`;
+      state.peer = new Peer(peerId);
+
+      state.peer.on('open', () => {
+        document.getElementById('room-wait-text').textContent = `Room ${code} ready! Send link to partner 💌`;
+        playTone(580, 'triangle', 0.12);
+      });
+
+      state.peer.on('connection', (conn) => {
+        setupConnectionListeners(conn);
+      });
+
+      state.peer.on('error', (err) => {
+        if (err.type === 'unavailable-id') {
+          // Retry with random 4-char code
+          createOnlineRoom();
+        } else {
+          showToast('⚠️ Network blocked WebRTC—switch to Pass & Play!');
+        }
+      });
+    }
+
+    function joinOnlineRoom(rawCode) {
+      const code = (rawCode || '').trim().toUpperCase();
+      if (code.length < 3) {
+        showToast('Enter the 4-letter room code first!');
+        return;
+      }
+      if (typeof Peer === 'undefined') {
+        showToast('⚠️ Online library blocked—use Pass & Play!');
+        return;
+      }
+
+      state.roomCode = code;
+      state.isHost = false;
+      showToast(`Connecting to room ${code}... 🔄`);
+
+      if (state.peer) state.peer.destroy();
+      state.peer = new Peer();
+
+      state.peer.on('open', () => {
+        const conn = state.peer.connect(`pyaar-sync-aj-${code}`, { reliable: true });
+        setupConnectionListeners(conn);
+      });
+
+      state.peer.on('error', () => {
+        showToast('❌ Could not find room! Check code or use Pass & Play.');
+      });
+    }
+
+    /* =========================================================================
+       6. SESSION FLOW: ROUND 1 (TELEPATHY) -> ROUND 2 (MOST LIKELY TO)
+       ========================================================================= */
+    function startNewSession(mode) {
+      state.mode = mode;
+      state.round = 1;
+      state.qIndex = 0;
+      state.totalScore = 0;
+      state.r1Matches = 0;
+      state.r2Agreements = 0;
+      state.r3Score = 0;
+      state.p1CatcherScore = 0;
+      state.p2CatcherScore = 0;
+      state.highlights = [];
+
+      updateScoreUI();
+      document.getElementById('conn-badge').textContent = mode === 'online' ? `LIVE • ${state.roomCode}` : 'PASS & PLAY';
+      showScreen('screen-quiz');
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      state.p1Choice = null;
+      state.p2Choice = null;
+      state.revealed = false;
+      state.localTurnRole = 'ananya';
+
+      const isRound1 = state.round === 1;
+      const bank = isRound1 ? TELEPATHY_QUESTIONS : MOST_LIKELY_QUESTIONS;
+      const item = bank[state.qIndex];
+
+      document.getElementById('quiz-badge').textContent = isRound1
+        ? `ROUND 1/3 • TELEPATHY TEST (${state.qIndex + 1}/${bank.length})`
+        : `ROUND 2/3 • MOST LIKELY TO (${state.qIndex + 1}/${bank.length})`;
+
+      document.getElementById('quiz-question').textContent = item.q;
+      document.getElementById('pass-phone-box').classList.add('hidden');
+      document.getElementById('reveal-box').classList.add('hidden');
+
+      const optionsBox = document.getElementById('quiz-options');
+      optionsBox.classList.remove('hidden');
+      optionsBox.innerHTML = '';
+
+      updateTurnBanner();
+
+      item.options.forEach((optText) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = optText;
+        btn.className = 'tactile-btn w-full bg-plumSoft hover:bg-purple-800/80 text-white font-sans font-bold text-sm sm:text-base py-3 px-4 rounded-2xl text-left flex items-center justify-between';
+        btn.addEventListener('click', () => handleOptionSelect(optText, btn));
+        optionsBox.appendChild(btn);
+      });
+    }
+
+    function updateTurnBanner() {
+      const banner = document.getElementById('quiz-turn-banner');
+      if (state.mode === 'local') {
+        banner.textContent = state.localTurnRole === 'ananya'
+          ? '😎 Ananya, secretly pick your answer!'
+          : '👑 Janhavi, secretly pick your answer!';
+      } else {
+        const who = state.myRole === 'ananya' ? '😎 Ananya' : '👑 Janhavi';
+        banner.textContent = `${who}, lock your secret answer!`;
+        document.getElementById('partner-live-status').textContent = 'Partner thinking... 🤔';
+      }
+    }
+
+    function handleOptionSelect(choiceText, clickedBtn) {
+      if (state.revealed) return;
+      playTone(520, 'triangle', 0.1);
+
+      // PASS & PLAY MODE
+      if (state.mode === 'local') {
+        if (state.localTurnRole === 'ananya') {
+          state.p1Choice = choiceText;
+          document.getElementById('quiz-options').classList.add('hidden');
+          document.getElementById('pass-phone-title').textContent = 'Ananya ne lock kar diya! Ab phone Janhavi ko do 👑';
+          document.getElementById('pass-phone-box').classList.remove('hidden');
+        } else {
+          state.p2Choice = choiceText;
+          document.getElementById('quiz-options').classList.add('hidden');
+          revealQuizResult();
+        }
+        return;
+      }
+
+      // ONLINE LIVE MODE
+      if (state.myRole === 'ananya') state.p1Choice = choiceText;
+      if (state.myRole === 'janhavi') state.p2Choice = choiceText;
+
+      // Disable buttons locally after locking
+      document.querySelectorAll('#quiz-options button').forEach(b => {
+        b.disabled = true;
+      });
+      clickedBtn.classList.remove('bg-plumSoft');
+      clickedBtn.classList.add('bg-mint', 'text-plum');
+
+      sendPeerMessage({
+        type: 'LOCK_ANSWER',
+        role: state.myRole,
+        choice: choiceText
+      });
+
+      document.getElementById('quiz-turn-banner').textContent = '🔒 Locked! Waiting for partner...';
+      checkBothLockedOnline();
+    }
+
+    function checkBothLockedOnline() {
+      if (state.p1Choice !== null && state.p2Choice !== null && !state.revealed) {
+        revealQuizResult();
+      }
+    }
+
+    function revealQuizResult() {
+      state.revealed = true;
+      const isRound1 = state.round === 1;
+      const bank = isRound1 ? TELEPATHY_QUESTIONS : MOST_LIKELY_QUESTIONS;
+      const item = bank[state.qIndex];
+      const isMatch = state.p1Choice === state.p2Choice;
+
+      document.getElementById('quiz-options').classList.add('hidden');
+      document.getElementById('pass-phone-box').classList.add('hidden');
+
+      const revealBox = document.getElementById('reveal-box');
+      const pill = document.getElementById('reveal-verdict-pill');
+      const roastEl = document.getElementById('reveal-roast');
+
+      document.getElementById('reveal-p1-ans').textContent = state.p1Choice;
+      document.getElementById('reveal-p2-ans').textContent = state.p2Choice;
+
+      if (isMatch) {
+        const pts = isRound1 ? 100 : 80;
+        state.totalScore += pts;
+        if (isRound1) state.r1Matches++;
+        else state.r2Agreements++;
+
+        pill.textContent = isRound1 ? `💘 +${pts} TELEPATHY MATCH!` : `🔥 +${pts} SAME VOTE!`;
+        pill.className = 'inline-block bg-mint text-plum font-mono text-xs font-extrabold px-3 py-1 rounded-full';
+        roastEl.textContent = isRound1 ? item.matchLine : item.agreeLine;
+        playMatchChime();
+        fireConfetti(45);
+
+        if (state.highlights.length < 3) {
+          state.highlights.push(`Matched on "${item.q.slice(0, 32)}..." (${state.p1Choice})`);
+        }
+      } else {
+        state.totalScore += 20; // Drama bonus
+        pill.textContent = '😂 +20 DRAMA POINTS! MISMATCH!';
+        pill.className = 'inline-block bg-coral text-white font-mono text-xs font-extrabold px-3 py-1 rounded-full';
+        roastEl.textContent = isRound1 ? item.missLine : item.disagreeLine;
+        playMissBuzz();
+
+        if (state.highlights.length < 3) {
+          state.highlights.push(`Hilarious debate on "${item.q.slice(0, 28)}..."`);
+        }
+      }
+
+      updateScoreUI();
+      revealBox.classList.remove('hidden');
+
+      const nextBtn = document.getElementById('btn-next-question');
+      const isLastInRound = state.qIndex === bank.length - 1;
+      if (isLastInRound && state.round === 1) {
+        nextBtn.textContent = 'Start Round 2: Most Likely To 👉👈';
+      } else if (isLastInRound && state.round === 2) {
+        nextBtn.textContent = 'Start Round 3: Heart & Momo Catcher 🥟';
+      } else {
+        nextBtn.textContent = 'Next Question ➡️';
+      }
+    }
+
+    function advanceQuizStep(broadcast = true) {
+      if (broadcast && state.mode === 'online') {
+        sendPeerMessage({ type: 'NEXT_STEP' });
+      }
+
+      const bank = state.round === 1 ? TELEPATHY_QUESTIONS : MOST_LIKELY_QUESTIONS;
+      if (state.qIndex < bank.length - 1) {
+        state.qIndex++;
+        renderQuizQuestion();
+      } else if (state.round === 1) {
+        state.round = 2;
+        state.qIndex = 0;
+        renderQuizQuestion();
+      } else {
+        // Move to Round 3: Co-op Catcher
+        setupCatcherScreen();
+      }
+    }
+
+    /* =========================================================================
+       7. ROUND 3: CO-OP HEART & MOMO CATCHER (20-SECOND REFLEX GAME)
+       ========================================================================= */
+    function setupCatcherScreen() {
+      state.round = 3;
+      state.catcherRunning = false;
+      state.p1CatcherScore = 0;
+      state.p2CatcherScore = 0;
+      state.catcherTurn = 'ananya';
+
+      updateCatcherScoreboard();
+      document.getElementById('catcher-timer').textContent = '20s';
+      document.getElementById('catcher-start-overlay').classList.remove('hidden');
+
+      if (state.mode === 'local') {
+        document.getElementById('catcher-intro-text').textContent = 'Pass & Play Reflex: Ananya goes first (10s), then Janhavi (10s)!';
+        document.getElementById('btn-start-catcher').textContent = '😎 Start Ananya\'s 10s!';
+      } else {
+        document.getElementById('catcher-intro-text').textContent = 'Live Co-op Rush! Both catch hearts & momos together for 20s!';
+        document.getElementById('btn-start-catcher').textContent = 'Start 20s Co-op Rush! 🚀';
+      }
+
+      showScreen('screen-catcher');
+    }
+
+    function updateCatcherScoreboard() {
+      document.getElementById('catcher-p1-score').textContent = state.p1CatcherScore;
+      document.getElementById('catcher-p2-score').textContent = state.p2CatcherScore;
+    }
+
+    function beginCatcherLoop(broadcast = true) {
+      if (broadcast && state.mode === 'online') {
+        sendPeerMessage({ type: 'CATCHER_START' });
+      }
+
+      const arena = document.getElementById('catcher-arena');
+      const overlay = document.getElementById('catcher-start-overlay');
+      overlay.classList.add('hidden');
+      arena.querySelectorAll('.falling-item').forEach(el => el.remove());
+
+      state.catcherRunning = true;
+      state.catcherTimer = state.mode === 'local' ? 10 : 20;
+      document.getElementById('catcher-timer').textContent = `${state.catcherTimer}s`;
+
+      clearInterval(state.catcherInterval);
+      clearInterval(state.spawnInterval);
+
+      state.spawnInterval = setInterval(() => {
+        if (!state.catcherRunning) return;
+        spawnCatcherItem(arena);
+      }, 390);
+
+      state.catcherInterval = setInterval(() => {
+        state.catcherTimer--;
+        document.getElementById('catcher-timer').textContent = `${state.catcherTimer}s`;
+
+        if (state.catcherTimer <= 0) {
+          finishCatcherPhase();
+        }
+      }, 1000);
+    }
+
+    function spawnCatcherItem(arena) {
+      const pool = [
+        { emoji: '💖', pts: 10, good: true },
+        { emoji: '🥟', pts: 15, good: true },
+        { emoji: '🍟', pts: 20, good: true },
+        { emoji: '💍', pts: 50, good: true },
+        { emoji: '🚩', pts: -15, good: false },
+        { emoji: '📵', pts: -20, good: false }
+      ];
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const el = document.createElement('div');
+      el.className = 'falling-item';
+      el.textContent = pick.emoji;
+
+      const maxLeft = Math.max(20, arena.clientWidth - 46);
+      el.style.left = `${10 + Math.random() * (maxLeft - 10)}px`;
+      arena.appendChild(el);
+
+      let posY = -36;
+      const speed = 3.2 + Math.random() * 2.4;
+      let caught = false;
+
+      const onTap = (e) => {
+        if (e && e.cancelable) e.preventDefault();
+        if (caught || !state.catcherRunning) return;
+        caught = true;
+        playCatchPop(pick.good);
+
+        const activePlayer = state.mode === 'local' ? state.catcherTurn : state.myRole;
+        if (activePlayer === 'ananya') {
+          state.p1CatcherScore = Math.max(0, state.p1CatcherScore + pick.pts);
+          if (state.mode === 'online') {
+            sendPeerMessage({ type: 'CATCHER_SCORE', role: 'ananya', score: state.p1CatcherScore });
+          }
+        } else {
+          state.p2CatcherScore = Math.max(0, state.p2CatcherScore + pick.pts);
+          if (state.mode === 'online') {
+            sendPeerMessage({ type: 'CATCHER_SCORE', role: 'janhavi', score: state.p2CatcherScore });
+          }
+        }
+
+        updateCatcherScoreboard();
+        showFloatingCatchText(arena, el.style.left, `${posY}px`, pick.pts);
+        el.remove();
+      };
+
+      el.addEventListener('pointerdown', onTap);
+
+      function fallStep() {
+        if (caught || !state.catcherRunning) {
+          el.remove();
+          return;
+        }
+        posY += speed;
+        el.style.top = `${posY}px`;
+        if (posY < arena.clientHeight + 20) {
+          requestAnimationFrame(fallStep);
+        } else {
+          el.remove();
+        }
+      }
+      requestAnimationFrame(fallStep);
+    }
+
+    function showFloatingCatchText(arena, left, top, pts) {
+      const pop = document.createElement('span');
+      pop.className = `score-pop ${pts > 0 ? 'text-mint' : 'text-coral'}`;
+      pop.textContent = pts > 0 ? `+${pts}` : `${pts}`;
+      pop.style.left = left;
+      pop.style.top = top;
+      arena.appendChild(pop);
+      setTimeout(() => pop.remove(), 650);
+    }
+
+    function finishCatcherPhase() {
+      state.catcherRunning = false;
+      clearInterval(state.catcherInterval);
+      clearInterval(state.spawnInterval);
+
+      if (state.mode === 'local' && state.catcherTurn === 'ananya') {
+        // Hand over to Janhavi for her 10s
+        state.catcherTurn = 'janhavi';
+        const overlay = document.getElementById('catcher-start-overlay');
+        document.getElementById('catcher-intro-text').textContent = `Ananya scored ${state.p1CatcherScore}! Now Janhavi's 10s turn! 👑`;
+        document.getElementById('btn-start-catcher').textContent = '👑 Start Janhavi\'s 10s!';
+        overlay.classList.remove('hidden');
+        return;
+      }
+
+      // Round 3 complete -> Show Final Couple Vibe Report Card
+      state.r3Score = state.p1CatcherScore + state.p2CatcherScore;
+      state.totalScore += state.r3Score;
+      updateScoreUI();
+      showFinalReportCard();
+    }
+
+    /* =========================================================================
+       8. FINAL OFFICIAL COUPLE VIBE REPORT CARD
+       ========================================================================= */
+    function showFinalReportCard() {
+      showScreen('screen-report');
+      playMatchChime();
+      fireConfetti(90);
+
+      document.getElementById('report-final-score').textContent = state.totalScore;
+      document.getElementById('report-r1').textContent = `${state.r1Matches}/5`;
+      document.getElementById('report-r2').textContent = `${state.r2Agreements}/5`;
+      document.getElementById('report-r3').textContent = `${state.r3Score} pts`;
+
+      let title = 'Certified Chaos & Pyaar Duo 🌶️💖';
+      if (state.totalScore >= 850) {
+        title = '100% Telepathic Soulmates 💍✨';
+      } else if (state.totalScore >= 600) {
+        title = 'Momos, Drama & Forever Vibes 🥟💘';
+      }
+      document.getElementById('report-title').textContent = title;
+
+      const ul = document.getElementById('report-highlights');
+      ul.innerHTML = '';
+      const list = state.highlights.length > 0
+        ? state.highlights
+        : ['Survived all 3 rounds without breaking up over fries! 🍟'];
+      list.forEach(line => {
+        const li = document.createElement('li');
+        li.textContent = `• ${line}`;
+        ul.appendChild(li);
+      });
+    }
+
+    /* =========================================================================
+       9. CONFETTI & EVENT WIRING
+       ========================================================================= */
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function fireConfetti(count = 60) {
+      const colors = ['#ff4d6d', '#ffb703', '#06d6a0', '#c77dff', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: confettiCanvas.width * (0.2 + Math.random() * 0.6),
+          y: confettiCanvas.height * 0.45,
+          vx: (Math.random() - 0.5) * 12,
+          vy: (Math.random() - 0.85) * 13,
+          size: 6 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1
+        });
+      }
+      if (confettiParticles.length <= count) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28;
+        p.alpha -= 0.012;
+        cCtx.globalAlpha = Math.max(0, p.alpha);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(p.x, p.y, p.size, p.size * 0.6);
+      });
+      confettiParticles = confettiParticles.filter(p => p.alpha > 0);
+      if (confettiParticles.length > 0) requestAnimationFrame(animateConfetti);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      resizeConfetti();
+      window.addEventListener('resize', resizeConfetti);
+
+      // Avatar selection
+      document.getElementById('pick-ananya').addEventListener('click', () => setAvatarRole('ananya'));
+      document.getElementById('pick-janhavi').addEventListener('click', () => setAvatarRole('janhavi'));
+
+      // Mute toggle
+      document.getElementById('mute-btn').addEventListener('click', () => {
+        state.muted = !state.muted;
+        document.getElementById('mute-btn').textContent = state.muted ? '🔇' : '🔊';
+      });
+
+      // Online room controls
+      document.getElementById('btn-create-room').addEventListener('click', createOnlineRoom);
+      document.getElementById('btn-join-room').addEventListener('click', () => {
+        joinOnlineRoom(document.getElementById('input-room-code').value);
+      });
+
+      document.getElementById('btn-copy-invite').addEventListener('click', () => {
+        const partnerRole = state.myRole === 'ananya' ? 'janhavi' : 'ananya';
+        const baseUrl = window.location.href.split('?')[0];
+        const inviteUrl = `${baseUrl}?room=${state.roomCode}&role=${partnerRole}`;
+
+        const temp = document.createElement('textarea');
+        temp.value = `Aaja PYAAR-SYNC Couple Arcade khelte hain! 💘🕹️ Room Code: ${state.roomCode} — ${inviteUrl}`;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        temp.remove();
+        showToast('📋 Invite link copied! Send it on WhatsApp/Insta 💌');
+      });
+
+      // Local Pass & Play mode
+      document.getElementById('btn-local-mode').addEventListener('click', () => {
+        startNewSession('local');
+      });
+
+      // Pass-phone ready button
+      document.getElementById('btn-ready-next-player').addEventListener('click', () => {
+        state.localTurnRole = 'janhavi';
+        document.getElementById('pass-phone-box').classList.add('hidden');
+        document.getElementById('quiz-options').classList.remove('hidden');
+        updateTurnBanner();
+      });
+
+      // Next question button
+      document.getElementById('btn-next-question').addEventListener('click', () => {
+        advanceQuizStep(true);
+      });
+
+      // Emoji reaction thrower buttons
+      document.querySelectorAll('.react-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const emoji = btn.getAttribute('data-react');
+          spawnFlyingEmoji(emoji, false);
+          sendPeerMessage({ type: 'REACTION', emoji });
+        });
+      });
+
+      // Catcher start button
+      document.getElementById('btn-start-catcher').addEventListener('click', () => {
+        beginCatcherLoop(true);
+      });
+
+      // Final report buttons
+      document.getElementById('btn-copy-report').addEventListener('click', () => {
+        const summary = `🏆 PYAAR-SYNC COUPLE ARCADE\nAnanya 😎 × Janhavi 👑\nScore: ${state.totalScore} pts\nTitle: ${document.getElementById('report-title').textContent}`;
+        const temp = document.createElement('textarea');
+        temp.value = summary;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        temp.remove();
+        showToast('📋 Couple Scorecard copied!');
+      });
+
+      document.getElementById('btn-play-again').addEventListener('click', () => {
+        if (state.mode === 'online') {
+          sendPeerMessage({ type: 'PLAY_AGAIN' });
+        }
+        startNewSession(state.mode);
+      });
+
+      // Auto-fill if opened via invite link (?room=XXXX&role=janhavi)
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = params.get('room');
+        const roleParam = params.get('role');
+        if (roleParam === 'ananya' || roleParam === 'janhavi') {
+          setAvatarRole(roleParam);
+        }
+        if (roomParam) {
+          document.getElementById('input-room-code').value = roomParam.toUpperCase();
+          setTimeout(() => joinOnlineRoom(roomParam), 350);
+        }
+      } catch (e) {}
+    });
+  </script>
+</body>
+</html>
