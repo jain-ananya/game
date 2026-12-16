@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ananya & Janhavi's Game Hub 🎮💘</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS for Zero-Server Live 2-Phone Multiplayer on GitHub Pages -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            display: ['Fredoka', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            night: '#0e0b1d',
+            card: '#181330',
+            cardSoft: '#241d46',
+            coral: '#ff4d6d',
+            gold: '#ffb703',
+            mint: '#06d6a0',
+            sky: '#38bdf8',
+            violet: '#a855f7',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: #0e0b1d;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(255, 77, 109, 0.2) 0%, transparent 42%),
+        radial-gradient(circle at 88% 90%, rgba(56, 189, 248, 0.16) 0%, transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 26px 26px, 26px 26px;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .shell-card {
+      background: #181330;
+      border: 3px solid #352b63;
+      box-shadow: 0 8px 0 #070510, 0 22px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .btn-3d {
+      border: 3px solid #070510;
+      box-shadow: 0 4px 0 #070510;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #070510;
+    }
+
+    .btn-3d:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* UNO Card Styling */
+    .uno-card {
+      aspect-ratio: 2.3 / 3.3;
+      border: 3px solid #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px;
+      font-family: 'Fredoka', sans-serif;
+      position: relative;
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+
+    .uno-card.playable:hover, .uno-card.playable:active {
+      transform: translateY(-10px) scale(1.04);
+    }
+
+    .uno-red { background: linear-gradient(145deg, #ff4d6d, #c9184a); color: #fff; }
+    .uno-blue { background: linear-gradient(145deg, #38bdf8, #0284c7); color: #fff; }
+    .uno-green { background: linear-gradient(145deg, #06d6a0, #059669); color: #09151e; }
+    .uno-yellow { background: linear-gradient(145deg, #ffb703, #d97706); color: #160d02; }
+    .uno-wild { background: conic-gradient(from 45deg, #ff4d6d, #ffb703, #06d6a0, #38bdf8, #ff4d6d); color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+
+    /* Crossword Cell Styling */
+    .cw-grid {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 3px;
+      width: 100%;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+
+    .cw-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 16px;
+      text-transform: uppercase;
+    }
+
+    .cw-block {
+      background: #0c0918;
+    }
+
+    .cw-active {
+      background: #ffffff;
+      color: #0e0b1d;
+      border: 2px solid #94a3b8;
+      cursor: pointer;
+    }
+
+    .cw-active.selected {
+      background: #fef08a;
+      border-color: #ff4d6d;
+      box-shadow: 0 0 0 2px #ff4d6d;
+    }
+
+    .cw-active.word-highlight {
+      background: #e0f2fe;
+    }
+
+    .cw-active.solved {
+      background: #a7f3d0;
+      color: #064e3b;
+      border-color: #059669;
+    }
+
+    .cw-num {
+      position: absolute;
+      top: 1px;
+      left: 3px;
+      font-size: 8px;
+      line-height: 1;
+      color: #475569;
+      font-weight: 800;
+    }
+
+    /* Slingshot Canvas */
+    #sling-canvas {
+      width: 100%;
+      height: 280px;
+      background: linear-gradient(180deg, #1b143b 0%, #2d1f5e 65%, #122923 65%, #0b1915 100%);
+      border: 3px solid #352b63;
+      border-radius: 18px;
+      display: block;
+      touch-action: none;
+    }
+
+    @keyframes floatEmoji {
+      0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; }
+      20% { opacity: 1; transform: translate(-50%, -25px) scale(1.2); }
+      100% { transform: translate(calc(-50% + var(--dx, 10px)), -260px) scale(1.4); opacity: 0; }
+    }
+    .chat-floater {
+      position: fixed;
+      bottom: 70px;
+      left: 50%;
+      font-size: 34px;
+      pointer-events: none;
+      z-index: 80;
+      animation: floatEmoji 1.5s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-4">
+
+  <main class="w-full max-w-md shell-card rounded-3xl overflow-hidden flex flex-col justify-between min-h-[640px] relative">
+
+    <!-- Top Header -->
+    <header class="bg-gradient-to-r from-coral via-purple-600 to-sky px-4 py-3 border-b-4 border-[#070510] flex items-center justify-between">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btn-home" type="button" class="hidden bg-night/80 text-white border border-white/25 rounded-xl px-2.5 py-1 font-mono text-xs font-extrabold cursor-pointer active:scale-95">
+          🏠 Hub
+        </button>
+        <div class="truncate">
+          <p class="font-display text-sm sm:text-base font-bold text-white leading-none">
+            ANANYA & JANHAVI HUB
+          </p>
+          <p id="header-sub" class="font-mono text-[10px] font-extrabold text-amber-200 mt-0.5">
+            UNO • HEART SLING • CROSSWORD
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="net-badge" class="bg-night/90 text-mint border border-mint/40 font-mono text-[10px] font-extrabold px-2 py-1 rounded-full">
+          PASS & PLAY
+        </span>
+        <button id="btn-sound" type="button" class="bg-night/90 text-white border border-white/20 rounded-xl px-2 py-1 font-mono text-xs cursor-pointer">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: GAME HUB & MULTIPLAYER LOBBY                                -->
+    <!-- ===================================================================== -->
+    <section id="view-hub" class="flex-1 flex flex-col justify-between p-4 gap-3.5">
+
+      <!-- Player & Online Sync Bar -->
+      <div class="bg-cardSoft/80 border-2 border-white/10 rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[10px] font-extrabold text-gold uppercase">1. WHO IS PLAYING ON THIS PHONE?</span>
+          <div class="flex gap-1.5">
+            <button id="role-ananya" type="button" class="btn-3d bg-mint text-night font-display font-bold text-xs px-3 py-1 rounded-lg ring-2 ring-white">
+              😎 Ananya
+            </button>
+            <button id="role-janhavi" type="button" class="btn-3d bg-card text-white font-display font-bold text-xs px-3 py-1 rounded-lg">
+              👑 Janhavi
+            </button>
+          </div>
+        </div>
+
+        <!-- Live 2-Phone Connection -->
+        <div class="border-t border-white/10 pt-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] font-extrabold text-sky uppercase">2. PLAY ON 2 PHONES ONLINE (OPTIONAL):</span>
+            <span id="online-status-dot" class="font-mono text-[10px] font-bold text-slate-300">Offline / Same Phone</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-host-room" type="button" class="btn-3d bg-sky text-night font-display font-bold text-xs py-2 rounded-xl">
+              🌐 Create Online Room
+            </button>
+            <div class="flex gap-1">
+              <input id="input-code" type="text" maxlength="4" placeholder="CODE" class="w-full bg-night border-2 border-sky/50 rounded-xl px-2 text-center font-mono text-xs font-extrabold uppercase text-gold focus:outline-none" />
+              <button id="btn-join-room" type="button" class="btn-3d bg-violet text-white font-display font-bold text-xs px-3 rounded-xl">
+                Join
+              </button>
+            </div>
+          </div>
+
+          <div id="invite-strip" class="hidden bg-night/90 border border-mint/40 rounded-xl p-2 flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-extrabold text-gold">ROOM: <b id="room-code-label">LOVE</b></span>
+            <button id="btn-copy-link" type="button" class="btn-3d bg-mint text-night font-display font-bold text-[11px] px-3 py-1 rounded-lg">
+              📋 Copy Invite Link
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Classic Games Menu -->
+      <div class="space-y-2.5">
+        <p class="font-mono text-[11px] font-extrabold text-center text-purple-200 uppercase">
+          CHOOSE A GAME TO PLAY TOGETHER 🎮
+        </p>
+
+        <!-- Game 1: Heart Sling (Angry Birds Physics) -->
+        <button id="launch-sling" type="button" class="btn-3d w-full bg-gradient-to-r from-rose-500 to-orange-500 text-white rounded-2xl p-3.5 text-left flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display text-lg font-bold">🏹 Heart Sling</span>
+              <span class="bg-night/40 font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-full">ANGRY BIRDS STYLE</span>
+            </div>
+            <p class="text-xs text-rose-100 font-semibold mt-0.5">
+              Pull & launch Cupid hearts to smash Red-Flag towers! 3 levels!
+            </p>
+          </div>
+          <span class="text-3xl">🎯</span>
+        </button>
+
+        <!-- Game 2: Pyaar UNO -->
+        <button id="launch-uno" type="button" class="btn-3d w-full bg-gradient-to-r from-amber-500 to-yellow-500 text-night rounded-2xl p-3.5 text-left flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display text-lg font-bold">🃏 Couple UNO</span>
+              <span class="bg-night/15 font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-full">CLASSIC CARDS</span>
+            </div>
+            <p class="text-xs text-amber-950 font-bold mt-0.5">
+              Match colors & numbers with sweet "+2💖" & "Skip" cards!
+            </p>
+          </div>
+          <span class="text-3xl">🎴</span>
+        </button>
+
+        <!-- Game 3: Couple Crossword -->
+        <button id="launch-cw" type="button" class="btn-3d w-full bg-gradient-to-r from-emerald-400 to-teal-500 text-night rounded-2xl p-3.5 text-left flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display text-lg font-bold">🧩 Couple Crossword</span>
+              <span class="bg-night/15 font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-full">CO-OP PUZZLE</span>
+            </div>
+            <p class="text-xs text-emerald-950 font-bold mt-0.5">
+              Solve sweet & simple couple clues together in real time!
+            </p>
+          </div>
+          <span class="text-3xl">✍️</span>
+        </button>
+      </div>
+
+      <!-- Quick Reaction Footer -->
+      <div class="bg-night/70 border border-white/10 rounded-2xl px-3 py-2 flex items-center justify-between">
+        <span class="font-mono text-[10px] font-extrabold text-slate-300">SEND VIBE:</span>
+        <div class="flex gap-2.5 text-xl">
+          <button type="button" data-vibe="😘" class="vibe-btn hover:scale-125 transition cursor-pointer">😘</button>
+          <button type="button" data-vibe="🥰" class="vibe-btn hover:scale-125 transition cursor-pointer">🥰</button>
+          <button type="button" data-vibe="✨" class="vibe-btn hover:scale-125 transition cursor-pointer">✨</button>
+          <button type="button" data-vibe="😂" class="vibe-btn hover:scale-125 transition cursor-pointer">😂</button>
+          <button type="button" data-vibe="💘" class="vibe-btn hover:scale-125 transition cursor-pointer">💘</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- GAME 1: HEART SLING (ANGRY BIRDS STYLE PHYSICS SLINGSHOT)             -->
+    <!-- ===================================================================== -->
+    <section id="view-sling" class="hidden flex-1 flex-col justify-between p-4 gap-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <span id="sling-lvl-badge" class="bg-coral text-white font-mono text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
+            LEVEL 1 / 3
+          </span>
+          <h2 class="font-display text-lg font-bold text-white mt-0.5">
+            Heart Sling: Smash the Red Flags! 🚩
+          </h2>
+        </div>
+        <div class="text-right font-mono text-xs">
+          <p class="text-gold font-extrabold">SHOTS: <span id="sling-shots">3</span></p>
+          <p class="text-mint font-extrabold">SCORE: <span id="sling-score">0</span></p>
+        </div>
+      </div>
+
+      <p id="sling-turn-text" class="font-mono text-xs font-bold text-sky text-center bg-night/80 py-1.5 rounded-xl border border-sky/30">
+        😎 Ananya's Turn: Drag the heart back & release to fire!
+      </p>
+
+      <!-- Physics Canvas -->
+      <canvas id="sling-canvas"></canvas>
+
+      <div class="flex items-center justify-between gap-2">
+        <button id="sling-reset-lvl" type="button" class="btn-3d bg-cardSoft text-white font-display font-bold text-xs px-4 py-2.5 rounded-xl">
+          🔄 Retry Level
+        </button>
+        <button id="sling-next-lvl" type="button" class="hidden btn-3d bg-mint text-night font-display font-bold text-xs px-5 py-2.5 rounded-xl">
+          Next Level ➡️
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- GAME 2: PYAAR UNO (CLASSIC COLOR & NUMBER CARD GAME)                  -->
+    <!-- ===================================================================== -->
+    <section id="view-uno" class="hidden flex-1 flex-col justify-between p-4 gap-3">
+      <!-- Opponent Status Strip -->
+      <div class="bg-cardSoft border-2 border-white/10 rounded-2xl p-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="uno-opp-avatar" class="text-2xl">👑</span>
+          <div>
+            <p id="uno-opp-name" class="font-display text-sm font-bold text-white">Janhavi's Hand</p>
+            <p id="uno-opp-count" class="font-mono text-[11px] font-extrabold text-gold">7 cards left</p>
+          </div>
+        </div>
+        <span id="uno-turn-pill" class="bg-mint text-night font-mono text-[11px] font-extrabold px-3 py-1 rounded-full">
+          YOUR TURN
+        </span>
+      </div>
+
+      <!-- Center Table: Draw Deck & Discard Pile -->
+      <div class="bg-night/75 border-2 border-white/10 rounded-2xl p-4 flex items-center justify-center gap-6 relative">
+        <!-- Draw Pile -->
+        <button id="uno-draw-btn" type="button" class="uno-card w-20 bg-gradient-to-br from-slate-800 to-slate-950 text-white justify-center items-center active:scale-95">
+          <span class="text-2xl">🃏</span>
+          <span class="font-mono text-[10px] font-extrabold text-gold mt-1">DRAW</span>
+        </button>
+
+        <!-- Active Discard Card -->
+        <div id="uno-discard-card" class="uno-card uno-red w-24 pointer-events-none">
+          <span class="self-start text-xs font-extrabold">7</span>
+          <span class="text-3xl font-extrabold">7</span>
+          <span class="self-end text-xs font-extrabold">7</span>
+        </div>
+
+        <!-- Wild Color Picker Overlay -->
+        <div id="uno-wild-picker" class="hidden absolute inset-0 bg-night/95 rounded-2xl flex flex-col items-center justify-center gap-2 p-3 z-20">
+          <p class="font-mono text-xs font-extrabold text-white">CHOOSE NEXT COLOR:</p>
+          <div class="grid grid-cols-2 gap-2 w-48">
+            <button type="button" data-color="red" class="uno-color-choice btn-3d bg-coral text-white font-display font-bold text-xs py-2 rounded-xl">❤️ Red</button>
+            <button type="button" data-color="blue" class="uno-color-choice btn-3d bg-sky text-night font-display font-bold text-xs py-2 rounded-xl">💙 Blue</button>
+            <button type="button" data-color="green" class="uno-color-choice btn-3d bg-mint text-night font-display font-bold text-xs py-2 rounded-xl">💚 Green</button>
+            <button type="button" data-color="yellow" class="uno-color-choice btn-3d bg-gold text-night font-display font-bold text-xs py-2 rounded-xl">💛 Yellow</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pass Phone Intermission (For Local 2-Player UNO) -->
+      <div id="uno-pass-overlay" class="hidden bg-cardSoft border-2 border-gold rounded-2xl p-4 text-center space-y-2.5">
+        <p id="uno-pass-msg" class="font-display text-base font-bold text-white">
+          Pass phone to Janhavi 👑!
+        </p>
+        <button id="uno-pass-ready" type="button" class="btn-3d bg-mint text-night font-display font-bold text-xs px-5 py-2.5 rounded-xl">
+          I'm Ready, Show My Cards! 👀
+        </button>
+      </div>
+
+      <!-- Current Player Hand -->
+      <div id="uno-hand-area" class="space-y-1.5">
+        <div class="flex items-center justify-between px-1">
+          <span id="uno-my-label" class="font-mono text-[11px] font-extrabold text-mint">😎 ANANYA'S CARDS:</span>
+          <span id="uno-last-action" class="font-mono text-[10px] font-bold text-amber-200 truncate max-w-[200px]">
+            Match color or symbol!
+          </span>
+        </div>
+        <div id="uno-hand-grid" class="grid grid-cols-4 gap-2 max-h-[210px] overflow-y-auto p-1"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- GAME 3: COUPLE CROSSWORD PUZZLE                                       -->
+    <!-- ===================================================================== -->
+    <section id="view-cw" class="hidden flex-1 flex-col justify-between p-4 gap-2.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="bg-mint text-night font-mono text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
+            CO-OP CROSSWORD
+          </span>
+          <h2 class="font-display text-base sm:text-lg font-bold text-white mt-0.5">
+            Sweet Couple Mini Crossword 🧩
+          </h2>
+        </div>
+        <button id="cw-hint-btn" type="button" class="btn-3d bg-gold text-night font-display font-bold text-xs px-3 py-1.5 rounded-xl">
+          💡 Hint
+        </button>
+      </div>
+
+      <!-- Active Clue Banner -->
+      <div class="bg-cardSoft border-2 border-sky/40 rounded-xl p-2.5 text-center">
+        <p id="cw-clue-dir" class="font-mono text-[10px] font-extrabold text-sky uppercase">
+          1 ACROSS (5 LETTERS)
+        </p>
+        <p id="cw-clue-text" class="text-xs sm:text-sm font-bold text-white mt-0.5">
+          What Ananya loves seeing on Janhavi's face 😊
+        </p>
+      </div>
+
+      <!-- 9x9 Crossword Grid -->
+      <div id="cw-grid" class="cw-grid"></div>
+
+      <!-- Custom On-Screen Touch Keyboard (No mobile keyboard pop-up resizing!) -->
+      <div id="cw-keyboard" class="space-y-1.5 pt-1"></div>
+    </section>
+
+  </main>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-night border-2 border-mint text-white font-mono text-xs font-extrabold px-4 py-2 rounded-xl shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 text-center max-w-[92vw]"></div>
+
+  <script>
+    /* =========================================================================
+       GLOBAL HUB & MULTIPLAYER STATE (PASS & PLAY + PEERJS LIVE 2-PHONE SYNC)
+       ========================================================================= */
+    const app = {
+      myRole: 'ananya',
+      mode: 'local', // 'local' or 'online'
+      roomCode: '',
+      peer: null,
+      conn: null,
+      isHost: false,
+      muted: false,
+      activeGame: 'hub'
+    };
+
+    /* =========================================================================
+       SOUND EFFECTS (WEB AUDIO API)
+       ========================================================================= */
+    let audioCtx = null;
+    function sfx(freq, type = 'triangle', dur = 0.1, delay = 0) {
+      if (app.muted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.08, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.01);
+      } catch (e) {}
+    }
+
+    function sfxWin() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => sfx(f, 'triangle', 0.15, i * 0.08));
+    }
+
+    /* =========================================================================
+       UI NAVIGATION & TOASTS
+       ========================================================================= */
+    function switchView(viewId) {
+      app.activeGame = viewId;
+      ['view-hub', 'view-sling', 'view-uno', 'view-cw'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+      const target = document.getElementById(viewId);
+      target.classList.remove('hidden');
+      target.classList.add('flex');
+
+      const homeBtn = document.getElementById('btn-home');
+      if (viewId === 'view-hub') {
+        homeBtn.classList.add('hidden');
+        stopSlingLoop();
+      } else {
+        homeBtn.classList.remove('hidden');
+      }
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('opacity-0'), 2400);
+    }
+
+    function spawnVibe(emoji) {
+      const span = document.createElement('span');
+      span.className = 'chat-floater';
+      span.textContent = emoji;
+      span.style.setProperty('--dx', `${Math.round((Math.random() - 0.5) * 140)}px`);
+      document.body.appendChild(span);
+      sfx(640, 'sine', 0.08);
+      setTimeout(() => span.remove(), 1550);
+    }
+
+    function setRole(role) {
+      app.myRole = role;
+      const bA = document.getElementById('role-ananya');
+      const bJ = document.getElementById('role-janhavi');
+      if (role === 'ananya') {
+        bA.className = 'btn-3d bg-mint text-night font-display font-bold text-xs px-3 py-1 rounded-lg ring-2 ring-white';
+        bJ.className = 'btn-3d bg-card text-white font-display font-bold text-xs px-3 py-1 rounded-lg';
+      } else {
+        bJ.className = 'btn-3d bg-coral text-white font-display font-bold text-xs px-3 py-1 rounded-lg ring-2 ring-white';
+        bA.className = 'btn-3d bg-card text-white font-display font-bold text-xs px-3 py-1 rounded-lg';
+      }
+    }
+
+    /* =========================================================================
+       PEERJS LIVE 2-PHONE MULTIPLAYER
+       ========================================================================= */
+    function sendNet(data) {
+      if (app.mode === 'online' && app.conn && app.conn.open) {
+        try { app.conn.send(data); } catch (e) {}
+      }
+    }
+
+    function bindConn(conn) {
+      app.conn = conn;
+      app.mode = 'online';
+
+      conn.on('open', () => {
+        document.getElementById('net-badge').textContent = `LIVE • ${app.roomCode}`;
+        document.getElementById('online-status-dot').textContent = '🟢 Partner Connected!';
+        toast('🎉 Connected live! Pick any game from the Hub!');
+        sfxWin();
+        sendNet({ type: 'ROLE_SYNC', role: app.myRole });
+      });
+
+      conn.on('data', (msg) => {
+        if (!msg || !msg.type) return;
+        if (msg.type === 'ROLE_SYNC' && msg.role === app.myRole && !app.isHost) {
+          setRole(msg.role === 'ananya' ? 'janhavi' : 'ananya');
+        }
+        if (msg.type === 'VIBE') spawnVibe(msg.emoji);
+        if (msg.type === 'OPEN_GAME') {
+          if (msg.game === 'sling') startSlingGame(false);
+          if (msg.game === 'uno') startUnoGame(false);
+          if (msg.game === 'cw') startCrosswordGame(false);
+        }
+        if (msg.type === 'GO_HUB') switchView('view-hub');
+
+        // Game-specific network messages
+        if (msg.type === 'SLING_SHOT') fireSlingProjectile(msg.vx, msg.vy, false);
+        if (msg.type === 'SLING_LEVEL') loadSlingLevel(msg.level, false);
+        if (msg.type === 'UNO_STATE') {
+          Object.assign(uno, msg.state);
+          renderUno();
+        }
+        if (msg.type === 'CW_UPDATE') {
+          cw.userGrid[msg.r][msg.c] = msg.val;
+          renderCrossword();
+        }
+      });
+
+      conn.on('close', () => {
+        app.mode = 'local';
+        document.getElementById('net-badge').textContent = 'PASS & PLAY';
+        document.getElementById('online-status-dot').textContent = 'Disconnected';
+        toast('⚠️ Partner disconnected—switched to Pass & Play');
+      });
+    }
+
+    function hostOnlineRoom() {
+      if (typeof Peer === 'undefined') {
+        toast('⚠️ PeerJS blocked in preview—works on GitHub Pages!');
+        return;
+      }
+      const words = ['LOVE', 'MOMO', 'CHAI', 'DIL9', 'PYAR', 'JAAN'];
+      const code = words[Math.floor(Math.random() * words.length)];
+      app.roomCode = code;
+      app.isHost = true;
+
+      if (app.peer) app.peer.destroy();
+      try {
+        app.peer = new Peer(`aj-couple-hub-${code}`);
+      } catch (e) {
+        toast('⚠️ Live sockets blocked in sandbox—use Pass & Play or GitHub Pages!');
+        return;
+      }
+
+      document.getElementById('invite-strip').classList.remove('hidden');
+      document.getElementById('room-code-label').textContent = code;
+      document.getElementById('online-status-dot').textContent = '⏳ Waiting for partner...';
+
+      app.peer.on('open', () => {
+        toast(`🌐 Room ${code} created! Copy & send the link!`);
+        sfx(580);
+      });
+      app.peer.on('connection', bindConn);
+      app.peer.on('error', () => {
+        toast('⚠️ Could not create room—try Pass & Play!');
+      });
+    }
+
+    function joinOnlineRoom(raw) {
+      const code = (raw || '').trim().toUpperCase();
+      if (code.length < 3) {
+        toast('Enter the 4-letter Room Code first!');
+        return;
+      }
+      if (typeof Peer === 'undefined') {
+        toast('⚠️ PeerJS blocked in preview—works on GitHub Pages!');
+        return;
+      }
+      app.roomCode = code;
+      app.isHost = false;
+      if (app.peer) app.peer.destroy();
+
+      try {
+        app.peer = new Peer();
+      } catch (e) {
+        toast('⚠️ Live sockets blocked in sandbox—use Pass & Play!');
+        return;
+      }
+
+      toast(`Connecting to ${code}...`);
+      app.peer.on('open', () => {
+        const conn = app.peer.connect(`aj-couple-hub-${code}`, { reliable: true });
+        bindConn(conn);
+      });
+      app.peer.on('error', () => toast('❌ Room not found! Check code.'));
+    }
+
+    /* =========================================================================
+       GAME 1: HEART SLING (ANGRY BIRDS STYLE PHYSICS SLINGSHOT)
+       ========================================================================= */
+    const sling = {
+      level: 1,
+      score: 0,
+      shotsLeft: 3,
+      turn: 'ananya',
+      anchor: { x: 68, y: 175 },
+      proj: { x: 68, y: 175, vx: 0, vy: 0, active: false, dragging: false },
+      blocks: [],
+      targets: [],
+      particles: [],
+      raf: null
+    };
+
+    function startSlingGame(broadcast = true) {
+      if (broadcast) sendNet({ type: 'OPEN_GAME', game: 'sling' });
+      sling.score = 0;
+      sling.turn = 'ananya';
+      switchView('view-sling');
+      loadSlingLevel(1, false);
+    }
+
+    function loadSlingLevel(lvl, broadcast = true) {
+      if (broadcast) sendNet({ type: 'SLING_LEVEL', level: lvl });
+      sling.level = lvl;
+      sling.shotsLeft = 3;
+      sling.proj = { x: sling.anchor.x, y: sling.anchor.y, vx: 0, vy: 0, active: false, dragging: false };
+      sling.particles = [];
+
+      document.getElementById('sling-lvl-badge').textContent = `LEVEL ${lvl} / 3`;
+      document.getElementById('sling-shots').textContent = sling.shotsLeft;
+      document.getElementById('sling-score').textContent = sling.score;
+      document.getElementById('sling-next-lvl').classList.add('hidden');
+      updateSlingTurnBanner();
+
+      // Build destructible towers & Red-Flag targets
+      if (lvl === 1) {
+        sling.blocks = [
+          { x: 245, y: 145, w: 16, h: 45, hp: 1 },
+          { x: 295, y: 145, w: 16, h: 45, hp: 1 },
+          { x: 240, y: 130, w: 76, h: 15, hp: 1 }
+        ];
+        sling.targets = [
+          { x: 278, y: 174, r: 15, emoji: '🚩', alive: true },
+          { x: 278, y: 114, r: 15, emoji: '📵', alive: true }
+        ];
+      } else if (lvl === 2) {
+        sling.blocks = [
+          { x: 225, y: 145, w: 15, h: 45, hp: 1 },
+          { x: 270, y: 145, w: 15, h: 45, hp: 1 },
+          { x: 315, y: 145, w: 15, h: 45, hp: 1 },
+          { x: 222, y: 130, w: 112, h: 15, hp: 1 },
+          { x: 250, y: 90, w: 14, h: 40, hp: 1 },
+          { x: 290, y: 90, w: 14, h: 40, hp: 1 }
+        ];
+        sling.targets = [
+          { x: 255, y: 174, r: 14, emoji: '🚩', alive: true },
+          { x: 300, y: 174, r: 14, emoji: '💔', alive: true },
+          { x: 277, y: 114, r: 14, emoji: '👻', alive: true }
+        ];
+      } else {
+        sling.blocks = [
+          { x: 215, y: 135, w: 16, h: 55, hp: 1 },
+          { x: 265, y: 135, w: 16, h: 55, hp: 1 },
+          { x: 315, y: 135, w: 16, h: 55, hp: 1 },
+          { x: 210, y: 120, w: 126, h: 15, hp: 1 },
+          { x: 240, y: 80, w: 66, h: 40, hp: 1 }
+        ];
+        sling.targets = [
+          { x: 248, y: 174, r: 14, emoji: '🚩', alive: true },
+          { x: 298, y: 174, r: 14, emoji: '🚩', alive: true },
+          { x: 273, y: 64, r: 16, emoji: '😈', alive: true }
+        ];
+      }
+
+      if (!sling.raf) runSlingLoop();
+    }
+
+    function updateSlingTurnBanner() {
+      const el = document.getElementById('sling-turn-text');
+      const name = sling.turn === 'ananya' ? '😎 Ananya' : '👑 Janhavi';
+      el.textContent = `${name}'s Shot: Pull the heart back & release to fire!`;
+    }
+
+    function fireSlingProjectile(vx, vy, broadcast = true) {
+      if (sling.proj.active || sling.shotsLeft <= 0) return;
+      sling.proj.vx = vx;
+      sling.proj.vy = vy;
+      sling.proj.active = true;
+      sling.proj.dragging = false;
+      sling.shotsLeft--;
+      document.getElementById('sling-shots').textContent = sling.shotsLeft;
+      sfx(320, 'sine', 0.14);
+      if (broadcast) sendNet({ type: 'SLING_SHOT', vx, vy });
+    }
+
+    function stopSlingLoop() {
+      if (sling.raf) {
+        cancelAnimationFrame(sling.raf);
+        sling.raf = null;
+      }
+    }
+
+    function runSlingLoop() {
+      const canvas = document.getElementById('sling-canvas');
+      if (!canvas || app.activeGame !== 'view-sling') {
+        sling.raf = null;
+        return;
+      }
+      const ctx = canvas.getContext('2d');
+      const W = 380;
+      const H = 260;
+      if (canvas.width !== W || canvas.height !== H) {
+        canvas.width = W;
+        canvas.height = H;
+      }
+
+      ctx.clearRect(0, 0, W, H);
+      const groundY = 190;
+
+      // Draw Slingshot Fork
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sling.anchor.x, groundY);
+      ctx.lineTo(sling.anchor.x, sling.anchor.y + 12);
+      ctx.lineTo(sling.anchor.x - 10, sling.anchor.y - 8);
+      ctx.moveTo(sling.anchor.x, sling.anchor.y + 12);
+      ctx.lineTo(sling.anchor.x + 10, sling.anchor.y - 8);
+      ctx.stroke();
+
+      // Elastic Bands when dragging
+      if (sling.proj.dragging) {
+        ctx.strokeStyle = '#ff4d6d';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(sling.anchor.x - 10, sling.anchor.y - 6);
+        ctx.lineTo(sling.proj.x, sling.proj.y);
+        ctx.lineTo(sling.anchor.x + 10, sling.anchor.y - 6);
+        ctx.stroke();
+      }
+
+      // Draw Blocks
+      sling.blocks.forEach(b => {
+        if (b.hp <= 0) return;
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+      });
+
+      // Draw Red-Flag Targets
+      ctx.font = '24px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      sling.targets.forEach(t => {
+        if (!t.alive) return;
+        ctx.fillText(t.emoji, t.x, t.y);
+      });
+
+      // Physics step for flying Heart
+      if (sling.proj.active) {
+        sling.proj.x += sling.proj.vx;
+        sling.proj.y += sling.proj.vy;
+        sling.proj.vy += 0.26; // Gravity
+
+        // Check block collisions
+        sling.blocks.forEach(b => {
+          if (b.hp > 0 && sling.proj.x + 12 > b.x && sling.proj.x - 12 < b.x + b.w && sling.proj.y + 12 > b.y && sling.proj.y - 12 < b.y + b.h) {
+            b.hp = 0;
+            sling.proj.vx *= 0.72;
+            sling.score += 50;
+            sfx(180, 'square', 0.08);
+          }
+        });
+
+        // Check Red-Flag Target collisions
+        sling.targets.forEach(t => {
+          if (!t.alive) return;
+          const dist = Math.hypot(sling.proj.x - t.x, sling.proj.y - t.y);
+          if (dist < t.r + 14) {
+            t.alive = false;
+            sling.score += 150;
+            sfx(740, 'triangle', 0.14);
+            for (let i = 0; i < 8; i++) {
+              sling.particles.push({
+                x: t.x, y: t.y,
+                vx: (Math.random() - 0.5) * 6,
+                vy: (Math.random() - 0.5) * 6,
+                life: 25
+              });
+            }
+          }
+        });
+
+        document.getElementById('sling-score').textContent = sling.score;
+
+        // End of shot check
+        if (sling.proj.y > groundY || sling.proj.x > W + 20 || sling.proj.x < -20) {
+          sling.proj.active = false;
+          sling.proj.x = sling.anchor.x;
+          sling.proj.y = sling.anchor.y;
+          sling.turn = sling.turn === 'ananya' ? 'janhavi' : 'ananya';
+          updateSlingTurnBanner();
+
+          const remaining = sling.targets.filter(t => t.alive).length;
+          if (remaining === 0) {
+            sfxWin();
+            document.getElementById('sling-turn-text').textContent = `🎉 Level ${sling.level} Cleared! All Red Flags Smashed!`;
+            const nextBtn = document.getElementById('sling-next-lvl');
+            if (sling.level < 3) {
+              nextBtn.textContent = `Level ${sling.level + 1} ➡️`;
+              nextBtn.classList.remove('hidden');
+            } else {
+              nextBtn.textContent = '🏆 Victory! Play Again';
+              nextBtn.classList.remove('hidden');
+            }
+          } else if (sling.shotsLeft === 0) {
+            document.getElementById('sling-turn-text').textContent = '😅 Out of hearts! Tap Retry Level to smash them!';
+          }
+        }
+      }
+
+      // Draw Heart Projectile
+      ctx.font = '26px serif';
+      ctx.fillText('💘', sling.proj.x, sling.proj.y);
+
+      // Draw Explosion Sparks
+      sling.particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+        ctx.fillStyle = '#ff4d6d';
+        ctx.fillRect(p.x, p.y, 4, 4);
+      });
+      sling.particles = sling.particles.filter(p => p.life > 0);
+
+      sling.raf = requestAnimationFrame(runSlingLoop);
+    }
+
+    /* =========================================================================
+       GAME 2: PYAAR UNO (FULL CARD ENGINE WITH CUSTOM COUPLE ACTION CARDS)
+       ========================================================================= */
+    const uno = {
+      deck: [],
+      discard: null,
+      activeColor: 'red',
+      hands: { ananya: [], janhavi: [] },
+      turn: 'ananya',
+      pendingWildCard: null,
+      lastNote: 'Match color or symbol!'
+    };
+
+    function buildUnoDeck() {
+      const colors = ['red', 'blue', 'green', 'yellow'];
+      const vals = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'SKIP', '+2💖'];
+      const deck = [];
+      colors.forEach(c => {
+        vals.forEach(v => {
+          deck.push({ color: c, val: v });
+        });
+      });
+      for (let i = 0; i < 4; i++) {
+        deck.push({ color: 'wild', val: '🌈WILD' });
+        deck.push({ color: 'wild', val: '+4💘' });
+      }
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function startUnoGame(broadcast = true) {
+      if (broadcast) sendNet({ type: 'OPEN_GAME', game: 'uno' });
+      uno.deck = buildUnoDeck();
+      uno.hands.ananya = uno.deck.splice(0, 7);
+      uno.hands.janhavi = uno.deck.splice(0, 7);
+      let first = uno.deck.pop();
+      while (first.color === 'wild') {
+        uno.deck.unshift(first);
+        first = uno.deck.pop();
+      }
+      uno.discard = first;
+      uno.activeColor = first.color;
+      uno.turn = 'ananya';
+      uno.pendingWildCard = null;
+      uno.lastNote = 'Ananya starts! Match color or symbol.';
+
+      switchView('view-uno');
+      document.getElementById('uno-pass-overlay').classList.add('hidden');
+      document.getElementById('uno-hand-area').classList.remove('hidden');
+      renderUno();
+      if (broadcast) syncUnoNet();
+    }
+
+    function syncUnoNet() {
+      sendNet({
+        type: 'UNO_STATE',
+        state: {
+          deck: uno.deck,
+          discard: uno.discard,
+          activeColor: uno.activeColor,
+          hands: uno.hands,
+          turn: uno.turn,
+          lastNote: uno.lastNote
+        }
+      });
+    }
+
+    function drawFromUnoDeck(player, count = 1) {
+      for (let i = 0; i < count; i++) {
+        if (uno.deck.length === 0) uno.deck = buildUnoDeck();
+        uno.hands[player].push(uno.deck.pop());
+      }
+    }
+
+    function canPlayUnoCard(card) {
+      if (card.color === 'wild') return true;
+      return card.color === uno.activeColor || card.val === uno.discard.val;
+    }
+
+    function renderUno() {
+      const viewingPlayer = app.mode === 'online' ? app.myRole : uno.turn;
+      const oppPlayer = viewingPlayer === 'ananya' ? 'janhavi' : 'ananya';
+
+      document.getElementById('uno-opp-avatar').textContent = oppPlayer === 'ananya' ? '😎' : '👑';
+      document.getElementById('uno-opp-name').textContent = oppPlayer === 'ananya' ? "Ananya's Hand" : "Janhavi's Hand";
+      document.getElementById('uno-opp-count').textContent = `${uno.hands[oppPlayer].length} cards left`;
+
+      const isMyTurn = uno.turn === viewingPlayer;
+      const pill = document.getElementById('uno-turn-pill');
+      pill.textContent = isMyTurn ? 'YOUR TURN' : `${oppPlayer.toUpperCase()}'S TURN`;
+      pill.className = isMyTurn
+        ? 'bg-mint text-night font-mono text-[11px] font-extrabold px-3 py-1 rounded-full'
+        : 'bg-card text-gold font-mono text-[11px] font-extrabold px-3 py-1 rounded-full';
+
+      // Render Discard Pile
+      const discEl = document.getElementById('uno-discard-card');
+      discEl.className = `uno-card uno-${uno.activeColor} w-24 pointer-events-none`;
+      discEl.innerHTML = `
+        <span class="self-start text-xs font-extrabold">${uno.discard.val}</span>
+        <span class="text-2xl font-extrabold">${uno.discard.val}</span>
+        <span class="self-end text-xs font-extrabold">${uno.discard.val}</span>
+      `;
+
+      document.getElementById('uno-my-label').textContent = viewingPlayer === 'ananya' ? "😎 ANANYA'S CARDS:" : "👑 JANHAVI'S CARDS:";
+      document.getElementById('uno-last-action').textContent = uno.lastNote;
+
+      // Render Player's Cards
+      const grid = document.getElementById('uno-hand-grid');
+      grid.innerHTML = '';
+      uno.hands[viewingPlayer].forEach((card, idx) => {
+        const playable = isMyTurn && canPlayUnoCard(card);
+        const div = document.createElement('div');
+        div.className = `uno-card uno-${card.color} ${playable ? 'playable ring-2 ring-white' : 'opacity-70'}`;
+        div.innerHTML = `
+          <span class="self-start text-[10px] font-extrabold">${card.val}</span>
+          <span class="text-base sm:text-lg font-extrabold text-center leading-tight">${card.val}</span>
+          <span class="self-end text-[10px] font-extrabold">${card.val}</span>
+        `;
+        if (playable) {
+          div.addEventListener('click', () => playUnoCard(viewingPlayer, idx));
+        }
+        grid.appendChild(div);
+      });
+    }
+
+    function playUnoCard(player, idx) {
+      const card = uno.hands[player][idx];
+      if (!canPlayUnoCard(card)) return;
+
+      uno.hands[player].splice(idx, 1);
+      uno.discard = card;
+      sfx(540, 'triangle', 0.1);
+
+      // Check Winner!
+      if (uno.hands[player].length === 0) {
+        sfxWin();
+        const winnerName = player === 'ananya' ? '😎 Ananya' : '👑 Janhavi';
+        uno.lastNote = `🏆 ${winnerName} WINS COUPLE UNO!!`;
+        renderUno();
+        syncUnoNet();
+        toast(`🏆 ${winnerName} won UNO! Winner picks the next date! 💖`);
+        return;
+      }
+
+      if (card.color === 'wild') {
+        uno.pendingWildCard = card;
+        document.getElementById('uno-wild-picker').classList.remove('hidden');
+        return;
+      }
+
+      uno.activeColor = card.color;
+      finalizeUnoTurn(player, card);
+    }
+
+    function finalizeUnoTurn(player, card) {
+      const opp = player === 'ananya' ? 'janhavi' : 'ananya';
+      const pName = player === 'ananya' ? 'Ananya' : 'Janhavi';
+
+      if (card.val === '+2💖') {
+        drawFromUnoDeck(opp, 2);
+        uno.lastNote = `${pName} played +2💖! ${opp} draws 2!`;
+        uno.turn = player; // Skip opponent
+      } else if (card.val === '+4💘') {
+        drawFromUnoDeck(opp, 4);
+        uno.lastNote = `${pName} played +4💘! ${opp} draws 4!`;
+        uno.turn = player;
+      } else if (card.val === 'SKIP') {
+        uno.lastNote = `${pName} skipped ${opp}'s turn! 😜`;
+        uno.turn = player;
+      } else {
+        uno.lastNote = `${pName} played ${card.val}`;
+        uno.turn = opp;
+      }
+
+      if (app.mode === 'local' && uno.turn !== player) {
+        document.getElementById('uno-hand-area').classList.add('hidden');
+        document.getElementById('uno-pass-msg').textContent = uno.turn === 'ananya'
+          ? 'Pass phone to 😎 Ananya (no peeking!)'
+          : 'Pass phone to 👑 Janhavi (no peeking!)';
+        document.getElementById('uno-pass-overlay').classList.remove('hidden');
+      }
+
+      renderUno();
+      syncUnoNet();
+    }
+
+    /* =========================================================================
+       GAME 3: COUPLE CROSSWORD PUZZLE (9x9 SWEET & SIMPLE GRID)
+       ========================================================================= */
+    const cw = {
+      // 9x9 Solution Grid ('.' = black block)
+      solution: [
+        ['S','M','I','L','E','.','H','U','G'],
+        ['.','.','D','.','Y','.','E','.','.'],
+        ['H','E','A','R','T','.','A','R','T'],
+        ['.','.','T','.','S','.','R','.','.'],
+        ['D','A','T','E','.','C','U','T','E'],
+        ['.','.','.','.','.','.','.','.','.'],
+        ['K','I','S','S','.','S','T','A','R'],
+        ['.','.','.','.','.','.','.','.','.'],
+        ['L','O','V','E','.','W','I','N','K']
+      ],
+      numbers: {
+        '0,0': 1, '0,2': 2, '0,4': 3, '0,6': 4,
+        '2,0': 5, '2,6': 6,
+        '4,0': 7, '4,5': 8,
+        '6,0': 9, '6,5': 10,
+        '8,0': 11, '8,5': 12
+      },
+      clues: [
+        { num: 1, dir: 'ACROSS', r: 0, c: 0, len: 5, text: "What Ananya loves seeing on Janhavi's face 😊" },
+        { num: 4, dir: 'ACROSS', r: 0, c: 6, len: 3, text: "A warm squeeze when we meet 🤗" },
+        { num: 2, dir: 'DOWN',   r: 0, c: 2, len: 5, text: "'I ___' + 'AT' — First letters of 'I Date' 💑" },
+        { num: 3, dir: 'DOWN',   r: 0, c: 4, len: 5, text: "What Janhavi said to start dating ('EY' + 'S' -> EYES without E) 👀" },
+        { num: 4, dir: 'DOWN',   r: 0, c: 6, len: 5, text: "What beats faster when we talk 💓" },
+        { num: 5, dir: 'ACROSS', r: 2, c: 0, len: 5, text: "Symbol of love ❤️" },
+        { num: 6, dir: 'ACROSS', r: 2, c: 6, len: 3, text: "Drawing, painting, or music 🎨" },
+        { num: 7, dir: 'ACROSS', r: 4, c: 0, len: 4, text: "Coffee outing for just the two of us ☕" },
+        { num: 8, dir: 'ACROSS', r: 4, c: 5, len: 4, text: "How Janhavi looks 24/7 🥰" },
+        { num: 9, dir: 'ACROSS', r: 6, c: 0, len: 4, text: "Sweet forehead ___ 😘" },
+        { num: 10, dir: 'ACROSS', r: 6, c: 5, len: 4, text: "Twinkles in the night sky ✨" },
+        { num: 11, dir: 'ACROSS', r: 8, c: 0, len: 4, text: "Four-letter word for how we feel 💖" },
+        { num: 12, dir: 'ACROSS', r: 8, c: 5, len: 4, text: "A playful blink with one eye 😉" }
+      ],
+      userGrid: [],
+      sel: { r: 0, c: 0 },
+      activeClueIdx: 0
+    };
+
+    function startCrosswordGame(broadcast = true) {
+      if (broadcast) sendNet({ type: 'OPEN_GAME', game: 'cw' });
+      cw.userGrid = cw.solution.map(row => row.map(ch => (ch === '.' ? '.' : '')));
+      cw.sel = { r: 0, c: 0 };
+      cw.activeClueIdx = 0;
+
+      switchView('view-cw');
+      buildCwKeyboard();
+      renderCrossword();
+    }
+
+    function buildCwKeyboard() {
+      const kb = document.getElementById('cw-keyboard');
+      if (kb.children.length > 0) return;
+      const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM⌫'];
+      rows.forEach(rowStr => {
+        const div = document.createElement('div');
+        div.className = 'flex justify-center gap-1';
+        rowStr.split('').forEach(key => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = key;
+          btn.className = 'btn-3d bg-cardSoft text-white font-mono text-xs font-extrabold py-2 px-2.5 sm:px-3 rounded-lg';
+          btn.addEventListener('click', () => handleCwKey(key));
+          div.appendChild(btn);
+        });
+        kb.appendChild(div);
+      });
+    }
+
+    function findClueForCell(r, c) {
+      const idx = cw.clues.findIndex(cl => {
+        if (cl.dir === 'ACROSS') return cl.r === r && c >= cl.c && c < cl.c + cl.len;
+        return cl.c === c && r >= cl.r && r < cl.r + cl.len;
+      });
+      if (idx !== -1) cw.activeClueIdx = idx;
+    }
+
+    function renderCrossword() {
+      const gridEl = document.getElementById('cw-grid');
+      gridEl.innerHTML = '';
+
+      const activeClue = cw.clues[cw.activeClueIdx];
+      document.getElementById('cw-clue-dir').textContent = `${activeClue.num} ${activeClue.dir} (${activeClue.len} LETTERS)`;
+      document.getElementById('cw-clue-text').textContent = activeClue.text;
+
+      let allSolved = true;
+
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const sol = cw.solution[r][c];
+          const cell = document.createElement('div');
+
+          if (sol === '.') {
+            cell.className = 'cw-cell cw-block';
+            gridEl.appendChild(cell);
+            continue;
+          }
+
+          const val = cw.userGrid[r][c];
+          if (val !== sol) allSolved = false;
+
+          const isSelected = cw.sel.r === r && cw.sel.c === c;
+          const inWord = activeClue.dir === 'ACROSS'
+            ? (r === activeClue.r && c >= activeClue.c && c < activeClue.c + activeClue.len)
+            : (c === activeClue.c && r >= activeClue.r && r < activeClue.r + activeClue.len);
+
+          cell.className = `cw-cell cw-active ${isSelected ? 'selected' : inWord ? 'word-highlight' : ''} ${val === sol ? 'solved' : ''}`;
+
+          const numKey = `${r},${c}`;
+          if (cw.numbers[numKey]) {
+            const numSpan = document.createElement('span');
+            numSpan.className = 'cw-num';
+            numSpan.textContent = cw.numbers[numKey];
+            cell.appendChild(numSpan);
+          }
+
+          const letterSpan = document.createElement('span');
+          letterSpan.textContent = val;
+          cell.appendChild(letterSpan);
+
+          cell.addEventListener('click', () => {
+            cw.sel = { r, c };
+            findClueForCell(r, c);
+            renderCrossword();
+          });
+
+          gridEl.appendChild(cell);
+        }
+      }
+
+      if (allSolved) {
+        sfxWin();
+        toast('🎉 CROSSWORD SOLVED! Dream Team Ananya & Janhavi! 🏆');
+      }
+    }
+
+    function handleCwKey(key) {
+      const { r, c } = cw.sel;
+      if (cw.solution[r][c] === '.') return;
+
+      if (key === '⌫') {
+        cw.userGrid[r][c] = '';
+        sendNet({ type: 'CW_UPDATE', r, c, val: '' });
+        sfx(260, 'sine', 0.06);
+        renderCrossword();
+        return;
+      }
+
+      cw.userGrid[r][c] = key;
+      sendNet({ type: 'CW_UPDATE', r, c, val: key });
+      sfx(key === cw.solution[r][c] ? 680 : 420, 'triangle', 0.08);
+
+      // Auto-advance cursor along active clue
+      const cl = cw.clues[cw.activeClueIdx];
+      if (cl.dir === 'ACROSS' && c + 1 < cl.c + cl.len) {
+        cw.sel = { r, c: c + 1 };
+      } else if (cl.dir === 'DOWN' && r + 1 < cl.r + cl.len) {
+        cw.sel = { r: r + 1, c };
+      }
+
+      renderCrossword();
+    }
+
+    /* =========================================================================
+       WIRE ALL EVENT LISTENERS ON DOM LOAD
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      // Role & Network controls
+      document.getElementById('role-ananya').addEventListener('click', () => setRole('ananya'));
+      document.getElementById('role-janhavi').addEventListener('click', () => setRole('janhavi'));
+      document.getElementById('btn-host-room').addEventListener('click', hostOnlineRoom);
+      document.getElementById('btn-join-room').addEventListener('click', () => {
+        joinOnlineRoom(document.getElementById('input-code').value);
+      });
+
+      document.getElementById('btn-copy-link').addEventListener('click', () => {
+        const partnerRole = app.myRole === 'ananya' ? 'janhavi' : 'ananya';
+        const base = window.location.href.split('?')[0];
+        const link = `${base}?room=${app.roomCode}&role=${partnerRole}`;
+        const ta = document.createElement('textarea');
+        ta.value = `Aaja Couple Game Hub khelte hain! 🎮💘 Room: ${app.roomCode} — ${link}`;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        toast('📋 Invite link copied! Send it on WhatsApp/Insta!');
+      });
+
+      // Home & Audio buttons
+      document.getElementById('btn-home').addEventListener('click', () => {
+        switchView('view-hub');
+        sendNet({ type: 'GO_HUB' });
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        app.muted = !app.muted;
+        document.getElementById('btn-sound').textContent = app.muted ? '🔇' : '🔊';
+      });
+
+      // Vibe emojis
+      document.querySelectorAll('.vibe-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const e = btn.getAttribute('data-vibe');
+          spawnVibe(e);
+          sendNet({ type: 'VIBE', emoji: e });
+        });
+      });
+
+      // Game Launchers
+      document.getElementById('launch-sling').addEventListener('click', () => startSlingGame(true));
+      document.getElementById('launch-uno').addEventListener('click', () => startUnoGame(true));
+      document.getElementById('launch-cw').addEventListener('click', () => startCrosswordGame(true));
+
+      // Slingshot Pointer Drag & Release Controls
+      const slingCanvas = document.getElementById('sling-canvas');
+      function getCanvasCoords(e) {
+        const rect = slingCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * 380,
+          y: ((clientY - rect.top) / rect.height) * 260
+        };
+      }
+
+      slingCanvas.addEventListener('pointerdown', (e) => {
+        if (sling.proj.active || sling.shotsLeft <= 0) return;
+        const pt = getCanvasCoords(e);
+        if (Math.hypot(pt.x - sling.anchor.x, pt.y - sling.anchor.y) < 55) {
+          sling.proj.dragging = true;
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!sling.proj.dragging) return;
+        const pt = getCanvasCoords(e);
+        const dx = pt.x - sling.anchor.x;
+        const dy = pt.y - sling.anchor.y;
+        const dist = Math.min(58, Math.hypot(dx, dy));
+        const angle = Math.atan2(dy, dx);
+        sling.proj.x = sling.anchor.x + Math.cos(angle) * dist;
+        sling.proj.y = sling.anchor.y + Math.sin(angle) * dist;
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!sling.proj.dragging) return;
+        const vx = (sling.anchor.x - sling.proj.x) * 0.23;
+        const vy = (sling.anchor.y - sling.proj.y) * 0.23;
+        if (Math.hypot(vx, vy) > 1.5) {
+          fireSlingProjectile(vx, vy, true);
+        } else {
+          sling.proj.dragging = false;
+          sling.proj.x = sling.anchor.x;
+          sling.proj.y = sling.anchor.y;
+        }
+      });
+
+      document.getElementById('sling-reset-lvl').addEventListener('click', () => loadSlingLevel(sling.level, true));
+      document.getElementById('sling-next-lvl').addEventListener('click', () => {
+        const next = sling.level < 3 ? sling.level + 1 : 1;
+        if (next === 1) sling.score = 0;
+        loadSlingLevel(next, true);
+      });
+
+      // UNO Controls
+      document.getElementById('uno-draw-btn').addEventListener('click', () => {
+        const activeP = app.mode === 'online' ? app.myRole : uno.turn;
+        if (uno.turn !== activeP) return;
+        drawFromUnoDeck(activeP, 1);
+        sfx(380, 'sine', 0.08);
+        uno.lastNote = `${activeP === 'ananya' ? 'Ananya' : 'Janhavi'} drew a card!`;
+        uno.turn = activeP === 'ananya' ? 'janhavi' : 'ananya';
+
+        if (app.mode === 'local') {
+          document.getElementById('uno-hand-area').classList.add('hidden');
+          document.getElementById('uno-pass-msg').textContent = `Pass phone to ${uno.turn === 'ananya' ? '😎 Ananya' : '👑 Janhavi'}!`;
+          document.getElementById('uno-pass-overlay').classList.remove('hidden');
+        }
+        renderUno();
+        syncUnoNet();
+      });
+
+      document.getElementById('uno-pass-ready').addEventListener('click', () => {
+        document.getElementById('uno-pass-overlay').classList.add('hidden');
+        document.getElementById('uno-hand-area').classList.remove('hidden');
+        renderUno();
+      });
+
+      document.querySelectorAll('.uno-color-choice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          uno.activeColor = btn.getAttribute('data-color');
+          document.getElementById('uno-wild-picker').classList.add('hidden');
+          const p = uno.turn;
+          finalizeUnoTurn(p, uno.pendingWildCard);
+        });
+      });
+
+      // Crossword Hint Button (Reveals selected letter)
+      document.getElementById('cw-hint-btn').addEventListener('click', () => {
+        const { r, c } = cw.sel;
+        if (cw.solution[r][c] !== '.') {
+          cw.userGrid[r][c] = cw.solution[r][c];
+          sendNet({ type: 'CW_UPDATE', r, c, val: cw.solution[r][c] });
+          sfx(780, 'triangle', 0.12);
+          renderCrossword();
+        }
+      });
+
+      // Auto-join if opened via invite link
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const rCode = params.get('room');
+        const rRole = params.get('role');
+        if (rRole === 'ananya' || rRole === 'janhavi') setRole(rRole);
+        if (rCode) {
+          document.getElementById('input-code').value = rCode.toUpperCase();
+          setTimeout(() => joinOnlineRoom(rCode), 350);
+        }
+      } catch (e) {}
+    });
+  </script>
+</body>
+</html>
